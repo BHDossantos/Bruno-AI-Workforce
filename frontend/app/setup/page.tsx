@@ -272,6 +272,8 @@ function Setup() {
     finally { setBusy(false); }
   }
 
+  const [tab, setTab] = useState<SetupTab>("phone");
+
   if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
 
   return (
@@ -280,260 +282,234 @@ function Setup() {
         subtitle="The agents need a mailbox to send outreach and read replies, and a data source for high-quality leads. Connect them here — it takes effect immediately, no redeploy." />
       {msg && <p className="mb-3 text-sm text-gray-700">{msg}</p>}
 
-      {/* Daily Autopilot — is the machine set up to EMAIL, TEXT and CALL on its own? */}
-      {ap && (
-        <div className="card mb-4 border-l-4 border-brand">
+      <SetupTabs tab={tab} setTab={setTab} />
+      {tab === "phone" && (
+        <div className="space-y-4">
+        {/* THE business phone number — one field drives every channel */}
+        <div className="card border-l-4 border-brand">
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-semibold">🟢 Daily Autopilot</h2>
-            <button className="btn text-xs" disabled={apBusy} onClick={armAutopilot}>
-              {apBusy ? "Arming…" : "Arm daily autopilot"}
-            </button>
+            <h2 className="font-semibold">☎️ Business phone number</h2>
+            <Badge ok={!!data.phone?.business_phone} />
           </div>
-          <p className="mt-1 mb-3 text-xs text-gray-500">
-            Every day the agents source leads and automatically <b>email</b>, <b>text</b> and{" "}
-            <b>call</b> them — on a schedule, within the daily caps and quiet-hours rules. Each
-            channel needs its automation switched on <i>and</i> a carrier/mailbox connected. This
-            shows what&apos;s live and what&apos;s left. {ap.paused && (
-              <b className="text-red-600">Autopilot is PAUSED — click Arm to resume.</b>
-            )}
+          <p className="mb-3 text-xs text-gray-500">
+            The one Twilio number the app texts and calls from, shows on transfers to your
+            cell, and prints on emails. <b>To change numbers, change it here</b> — saving clears
+            the older per-channel numbers below so nothing keeps using the old one.
           </p>
-          <div className="grid gap-2">
-            {([["email", "📧 Email"], ["sms", "💬 Texting"], ["call", "📞 Calling"]] as const).map(([k, label]) => {
-              const row = ap[k];
-              return (
-                <div key={k} className="flex items-start justify-between rounded-lg border border-gray-100 px-3 py-2">
-                  <div>
-                    <span className="text-sm font-medium">{label}</span>
-                    <span className="ml-2 text-xs text-gray-400">{row.schedule}</span>
-                    {!row.ready && row.blockers.length > 0 && (
-                      <p className="mt-0.5 text-xs text-amber-600">Needs: {row.blockers.join("; ")}</p>
-                    )}
-                  </div>
-                  <span className={`badge ${row.ready ? "bg-green-100 text-green-700"
-                    : row.enabled ? "bg-amber-100 text-amber-700" : "bg-gray-100 text-gray-500"}`}>
-                    {row.ready ? "Live" : row.enabled ? "Needs setup" : "Off"}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Do Not Contact — honor opt-out requests instantly (blocks email/text/calls) */}
-      <div className="card mb-4 border-l-4 border-red-500">
-        <h2 className="font-semibold">🚫 Do Not Contact (opt-out)</h2>
-        <p className="mt-1 mb-3 text-xs text-gray-500">
-          Someone asked not to be contacted? Add their email and/or phone here. The compliance
-          gate blocks them on <strong>email, text, and calls</strong> immediately — no redeploy.
-        </p>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <input className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-            placeholder="Email (e.g. person@example.com)" value={dnc.email}
-            onChange={(e) => setDnc((d) => ({ ...d, email: e.target.value }))} />
-          <input className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-            placeholder="Phone (e.g. 6178772608)" value={dnc.phone}
-            onChange={(e) => setDnc((d) => ({ ...d, phone: e.target.value }))} />
-        </div>
-        <button className="btn mt-3 bg-red-600 hover:bg-red-700" onClick={addDnc} disabled={dncBusy}>
-          {dncBusy ? "Adding…" : "🚫 Add to Do Not Contact"}
-        </button>
-        {dncMsg && <p className="mt-2 text-sm text-gray-700">{dncMsg}</p>}
-        {dncList && dncList.entries.length > 0 && (
-          <div className="mt-3 border-t border-gray-100 pt-3">
-            <p className="mb-1 text-xs font-medium text-gray-500">
-              Suppressed ({dncList.entries.length})
-            </p>
-            <ul className="max-h-40 overflow-y-auto text-xs text-gray-600">
-              {dncList.entries.map((d) => (
-                <li key={d.id} className="flex items-center gap-2 py-0.5">
-                  <span className="badge bg-red-100 text-red-700">{d.kind}</span>
-                  <span className="font-mono">{d.value}</span>
-                  {d.reason && <span className="text-gray-400">— {d.reason}</span>}
-                  <button onClick={() => removeDnc(d.id, d.value)}
-                    className="ml-auto text-gray-400 hover:text-red-600" title="Un-suppress (allow contact again)">✕</button>
-                </li>
-              ))}
+          <input className="input w-full" placeholder={data.phone?.business_phone || "+1 857 555 1234"}
+            value={form.business_phone || ""} onChange={(e) => set("business_phone", e.target.value)} />
+          {data.phone && (
+            <ul className="mt-3 grid gap-1 text-xs text-gray-600 sm:grid-cols-2">
+              <li>Texts from: <b>{data.phone.texting_from || "—"}</b></li>
+              <li>Insurance texts from: <b>{data.phone.insurance_texting_from || "—"}</b></li>
+              <li>Calls show: <b>{data.phone.caller_id || "—"}</b></li>
+              <li>Transfers to your cell show: <b>{data.phone.transfer_caller_id || "—"}</b></li>
+              <li className="sm:col-span-2">Emails show: <b>{data.phone.office_phone || "—"}</b></li>
             </ul>
-          </div>
-        )}
-      </div>
-
-      {/* Businesses — turn each engine on/off */}
-      <div className="card mb-4">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="font-semibold">🏢 Businesses</h2>
-          {bizData && (
-            <div className="flex gap-2">
-              <button className="btn-ghost text-xs" disabled={!!bizBusy} onClick={() => toggleBiz("all", true)}>Turn all on</button>
-              <button className="btn-ghost text-xs" disabled={!!bizBusy} onClick={() => toggleBiz("all", false)}>All off</button>
+          )}
+          {!!data.phone?.pinned_by_env?.length && (
+            <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              ⚠️ Set in the server environment, so they override this page:{" "}
+              <b>{data.phone.pinned_by_env.join(", ")}</b>. Remove them in Render → Environment.
             </div>
           )}
         </div>
-        <p className="mt-1 mb-3 text-xs text-gray-500">
-          Each engine runs its own agents &amp; scheduled jobs when ON. Insurance is on by default;
-          the rest are off to keep AI spend lean. Flip one on to test it end-to-end. Takes effect on
-          the next scheduled run — no redeploy.
-        </p>
-        <div className="grid gap-2">
-          {(bizData?.businesses || []).map((b) => (
-            <label key={b.key} className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2 text-sm">
-              <span>{b.label}</span>
-              <button
-                className={`badge ${b.on ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}
-                disabled={bizBusy === b.key || bizBusy === "all"}
-                onClick={() => toggleBiz(b.key, !b.on)}>
-                {bizBusy === b.key ? "…" : b.on ? "ON" : "OFF"}
-              </button>
-            </label>
-          ))}
-        </div>
-      </div>
 
-      {/* Outreach automation toggles (opt-in) */}
-      <div className="card mb-4">
-        <h2 className="font-semibold">⚡ Outreach automation</h2>
-        <p className="mt-1 mb-3 text-xs text-gray-500">
-          Optional hands-off boosters. Both are OFF until you turn them on here and hit Save.
-        </p>
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" className="mt-1"
-            checked={(form.auto_reply_enabled ?? "") === "true"}
-            onChange={(e) => set("auto_reply_enabled", e.target.checked ? "true" : "false")} />
-          <span><strong>Auto-reply to interested leads.</strong> When a lead replies that they&apos;re
-            interested, instantly send the AI reply with your booking link (instead of only drafting it).
-            Only fires on clearly-interested replies; still respects opt-outs and the daily cap.</span>
-        </label>
-        <label className="mt-3 flex items-start gap-2 text-sm">
-          <input type="checkbox" className="mt-1"
-            checked={(form.sms_followup_enabled ?? "") === "true"}
-            onChange={(e) => set("sms_followup_enabled", e.target.checked ? "true" : "false")} />
-          <span><strong>SMS follow-up to non-repliers.</strong> Text leads who were emailed but never
-            replied, a couple days later. <em>Requires A2P&nbsp;10DLC registration with your texting
-            provider first</em>, or carriers block the texts.</span>
-        </label>
-      </div>
-
-      {/* Hands-free lead intake — email a CSV, it imports itself */}
-      <div className="card mb-4">
-        <h2 className="font-semibold">📥 Auto-import leads by email</h2>
-        <p className="mt-1 mb-3 text-xs text-gray-500">
-          Skip the upload screen: <strong>email or forward a lead CSV</strong> to your connected
-          mailbox with a subject that starts with <code>Import</code>, and it imports itself within
-          ~15&nbsp;minutes. The rest of the subject becomes the category — e.g.
-          <em> “Import DOT Truckers”</em> tags the whole list <strong>DOT&nbsp;Truckers</strong>.
-          Each email imports once (no duplicates), and rows need an email <em>or</em> a phone.
-        </p>
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" className="mt-1"
-            checked={(form.lead_import_enabled ?? "") !== "false"}
-            onChange={(e) => set("lead_import_enabled", e.target.checked ? "true" : "false")} />
-          <span><strong>Auto-import CSV lists emailed in.</strong> On by default. Scans your insurance
-            and personal mailboxes; no-op until Gmail is connected.</span>
-        </label>
-        <div className="mt-3 flex items-center gap-2">
-          <label className="text-sm text-gray-600">Subject must start with:</label>
-          <input className="input max-w-[12rem]" placeholder="import"
-            value={form.lead_import_subject_tag ?? ""}
-            onChange={(e) => set("lead_import_subject_tag", e.target.value)} />
-        </div>
-      </div>
-
-      {/* Mailbox send diagnostic — confirm outreach can ACTUALLY go out */}
-      <div className="card mb-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold">📤 Is my email actually sending?</h2>
-          <button className="btn" onClick={checkMailboxes} disabled={checking}>
-            {checking ? "Checking…" : "Test sending"}
-          </button>
-        </div>
-        {!health && <p className="mt-2 text-xs text-gray-500">Click “Test sending” to verify each mailbox can send right now (no email is sent — it just checks the login).</p>}
-        {health && (
-          <div className="mt-3 space-y-2">
-            <div className="text-xs text-gray-400">Outbound mode: <b>{health.outbound_mode}</b></div>
-            {health.accounts.map((a) => (
-              <div key={a.account} className="rounded-lg border border-gray-100 p-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">{a.label}{a.address ? ` · ${a.address}` : ""}</span>
-                  <span className={`badge ${a.can_send ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
-                    {a.can_send ? `✅ Sending (${a.method})` : "❌ Not sending"}
-                  </span>
-                </div>
-                {a.can_send ? (
-                  <div className="mt-1 text-xs text-gray-500">Sent today {a.sent_today}/{a.daily_cap} · {a.remaining_today} left today</div>
-                ) : (
-                  <div className="mt-1 text-xs text-red-600">{a.reason}</div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Two-way test — create a CRM profile for yourself and send a real test
-          email + text, then reply to confirm inbound saves back to the profile. */}
-      <div className="card mb-4">
-        <h2 className="font-semibold">🔁 Test two-way (email + text)</h2>
-        <p className="mt-1 text-xs text-gray-500">
-          Creates a CRM profile for you and sends it a real test email + text. Reply to both —
-          your replies should appear on that profile. (Inbound texts also need the Twilio number&apos;s
-          webhook set to <code>&lt;app&gt;/sms/inbound</code>; inbound email needs Gmail connected via OAuth.)
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <input placeholder="your email" value={tw.email}
-            onChange={(e) => setTw({ ...tw, email: e.target.value })}
-            className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm" />
-          <input placeholder="your cell #" value={tw.phone}
-            onChange={(e) => setTw({ ...tw, phone: e.target.value })}
-            className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm" />
-          <button className="btn" disabled={twBusy || (!tw.email && !tw.phone)} onClick={runTwoWay}>
-            {twBusy ? "Sending…" : "Create profile & send tests"}
-          </button>
-        </div>
-        {twRes && (
-          <div className="mt-3 space-y-1 text-xs">
-            {twRes.error && <div className="text-red-600">❌ {twRes.error}</div>}
-            {twRes.email && (
-              <div className={twRes.email.sent ? "text-green-700" : "text-red-600"}>
-                📧 Email: {twRes.email.sent ? "sent — reply to it" : `not sent — ${twRes.email.reason || twRes.email.status}`}
-              </div>
-            )}
-            {twRes.sms && (
-              <div className={twRes.sms.sent ? "text-green-700" : "text-red-600"}>
-                💬 Text: {twRes.sms.sent ? "sent — reply to it" : `not sent — ${twRes.sms.reason}`}
-              </div>
-            )}
-            {twRes.lead_id && (
-              <a href={`/leads/${twRes.lead_id}`} className="inline-block text-brand underline">
-                Open the test profile →
-              </a>
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className="space-y-4">
-        {/* AI brain (OpenAI) — without this, every AI draft is stub text */}
+        {/* Calling — Twilio Voice (bridge + browser softphone) */}
         <div className="card">
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-semibold">🧠 AI brain (OpenAI)</h2>
-            <Badge ok={!!data.ai?.configured} />
+            <h2 className="font-semibold">📞 Calling (Twilio Voice)</h2>
+            <Badge ok={!!data.calling?.configured} />
           </div>
-          <p className="mb-2 text-xs text-gray-500">
-            Powers <b>every</b> AI draft — cold emails, quote-intake replies, content, newsletters,
-            lead scoring. Without it the system still runs but writes clearly-marked placeholder text
-            instead of real copy. Paste an <a className="underline" href="https://platform.openai.com/api-keys" target="_blank" rel="noreferrer">OpenAI API key</a> — it takes effect immediately.
+          <p className="mb-3 text-xs text-gray-500">
+            Click “Call” on a lead → Twilio rings <b>your phone</b>, then connects the lead (recorded, with a consent notice; AI notes post to the timeline). Enter your <b>Twilio Account SID + Auth Token</b> (your Twilio account login — the same one powers both calls and texts) and <b>your cell</b> as the callback number. Browser calling (optional, for when your phone’s dead) also needs a Twilio <b>API Key</b> (SID + Secret) and a <b>TwiML App SID</b>.
           </p>
-          {!data.ai?.configured && (
-            <div className="mb-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">
-              ⚠️ Not connected — AI drafts are currently placeholder text. Connect a key to turn on real generation.
+          {data.calling?.bridge_audio_warning && (
+            <div className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              🔇 <b>Silent transfers:</b> {data.calling.bridge_audio_warning}
             </div>
           )}
           <div className="grid gap-2 sm:grid-cols-2">
-            <SecretInput className="input" placeholder="OpenAI API key (sk-…)" field="openai_api_key" form={form} set={set} saved={data?.secrets_set} />
-            <input className="input" placeholder={data.ai?.model || "Model (default gpt-4o)"}
-              value={form.openai_model || ""} onChange={(e) => set("openai_model", e.target.value)} />
+            <SecretInput className="input" placeholder="Twilio Account SID (AC…)" field="twilio_account_sid" form={form} set={set} saved={data?.secrets_set} />
+            <SecretInput className="input" placeholder="Twilio Auth Token" field="twilio_auth_token" form={form} set={set} saved={data?.secrets_set} />
+            <input className="input" placeholder="Your cell to ring +1 617 555 1234"
+              value={form.producer_callback || ""} onChange={(e) => set("producer_callback", e.target.value)} />
+            <input className="input" placeholder="Caller-ID override (optional)"
+              value={form.twilio_voice_number || ""} onChange={(e) => set("twilio_voice_number", e.target.value)} />
+            <input className="input" placeholder="Transfer caller-ID override — LOCAL number (optional)"
+              value={form.transfer_caller_id || ""} onChange={(e) => set("transfer_caller_id", e.target.value)} />
+            <input className="input sm:col-span-2" placeholder="Local-presence pool (optional, comma-separated: +16035551212,+16175551212)"
+              value={form.local_presence_numbers || ""} onChange={(e) => set("local_presence_numbers", e.target.value)} />
+            <input className="input" placeholder="API Key SID (browser calling)"
+              value={form.twilio_api_key_sid || ""} onChange={(e) => set("twilio_api_key_sid", e.target.value)} />
+            <SecretInput className="input" placeholder="API Key Secret (browser calling)" field="twilio_api_key_secret" form={form} set={set} saved={data?.secrets_set} />
+            <input className="input" placeholder="TwiML App SID (browser calling)"
+              value={form.twilio_twiml_app_sid || ""} onChange={(e) => set("twilio_twiml_app_sid", e.target.value)} />
           </div>
+          <div className="mt-3 flex items-center gap-3">
+            <button type="button" className="btn" onClick={testCall} disabled={callTestBusy}>
+              {callTestBusy ? "Calling…" : "📞 Test call to my phone"}
+            </button>
+            <span className="text-xs text-gray-500">Save first, then tap — your phone should ring within seconds. Proves your carrier + caller-ID + cell all work.</span>
+          </div>
+          {callTestMsg && <p className="mt-2 text-sm text-gray-700">{callTestMsg}</p>}
+        </div>
+
+        {/* Twilio (SMS) */}
+        <div className="card">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="font-semibold">💬 Twilio (two-way SMS / texting)</h2>
+            <Badge ok={!!data.sms?.configured} />
+          </div>
+          <p className="mb-3 text-xs text-gray-500">
+            Powers the Texts page. From twilio.com → Console: Account SID and Auth Token. The numbers here are optional overrides — leave them blank to text from the business phone number above.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <SecretInput className="input" placeholder="Account SID" field="twilio_account_sid" form={form} set={set} saved={data?.secrets_set} />
+            <SecretInput className="input" placeholder="Auth Token" field="twilio_auth_token" form={form} set={set} saved={data?.secrets_set} />
+            <input className="input" placeholder="Texting number override (optional)"
+              value={form.twilio_from_number || ""} onChange={(e) => set("twilio_from_number", e.target.value)} />
+            <input className="input" placeholder="Insurance number (optional)"
+              value={form.twilio_insurance_number || ""} onChange={(e) => set("twilio_insurance_number", e.target.value)} />
+          </div>
+        </div>
+
+        {/* Calling & texting schedule — pick the days + hours yourself, no code change */}
+        <div className="card">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="font-semibold">📅 Calling &amp; texting schedule</h2>
+          </div>
+          <p className="mb-3 text-xs text-gray-500">
+            Choose exactly which <b>days</b> and <b>hours</b> auto-calls and texts go out — tap days
+            or use a preset (Weekdays / Weekends / Every day). Hours are 24-hour, in the timezone shown.
+            <b> Emails are not affected</b> — they send 7 days a week. In-thread text <b>replies</b> also
+            ignore this. Changes save when you hit <b>Save</b> below.
+          </p>
+          <div className="grid gap-3">
+            <ScheduleEditor label="📞 Auto-calls" prefix="call" form={form} set={set}
+              cur={data.schedule?.call ?? { days: "Mon,Tue,Wed,Thu,Fri,Sat", start: 8, end: 17, timezone: "America/New_York" }} />
+            <ScheduleEditor label="💬 Texts (outbound)" prefix="sms" form={form} set={set}
+              cur={data.schedule?.text ?? { days: "Mon,Tue,Wed,Thu,Fri,Sat", start: 8, end: 20, timezone: "America/New_York" }} />
+          </div>
+        </div>
+
+        {/* Carrier routing — texting and calling choose their carrier INDEPENDENTLY */}
+        <div className="card border-l-4 border-brand">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="font-semibold">📶 Carrier routing (texting vs calling)</h2>
+            <span className="text-xs text-gray-500">
+              texts via <b>{data.sms?.via || "—"}</b> · calls via <b>{data.calling?.via || "—"}</b>
+            </span>
+          </div>
+          <p className="mb-3 text-xs text-gray-500">
+            Texting and calling pick their carrier <b>separately</b> — so you can keep <b>texting on
+            Twilio</b> (already A2P-registered and working) while <b>calling goes through SignalWire</b>
+            {" "}(if Twilio blocked your outbound calls). <b>Auto</b> uses SignalWire when it&apos;s
+            connected, otherwise Twilio. Fill in each carrier&apos;s credentials in the cards below.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs font-medium text-gray-600">
+              Texting (SMS) carrier
+              <select className="input mt-1" value={form.sms_provider || "auto"}
+                onChange={(e) => set("sms_provider", e.target.value)}>
+                <option value="auto">Auto (prefer SignalWire, else Twilio)</option>
+                <option value="twilio">Twilio</option>
+                <option value="signalwire">SignalWire</option>
+                <option value="plivo">Plivo</option>
+              </select>
+            </label>
+            <label className="text-xs font-medium text-gray-600">
+              Calling (Voice) carrier
+              <select className="input mt-1" value={form.voice_provider || "auto"}
+                onChange={(e) => set("voice_provider", e.target.value)}>
+                <option value="auto">Auto (prefer SignalWire, else Twilio)</option>
+                <option value="signalwire">SignalWire</option>
+                <option value="twilio">Twilio</option>
+                <option value="plivo">Plivo</option>
+                <option value="vonage">Vonage</option>
+                <option value="sip">Self-hosted SIP</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        {/* WhatsApp — Meta Cloud API (preferred, no Twilio) or Twilio WhatsApp */}
+        <div className="card">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="font-semibold">📲 WhatsApp</h2>
+            <Badge ok={!!data.whatsapp?.configured} />
+          </div>
+          {data.whatsapp?.configured && (
+            <p className="mb-2 text-xs text-emerald-700">
+              Active via {data.whatsapp.via === "meta_cloud" ? "Meta's Cloud API (no Twilio)" : "Twilio"}.
+            </p>
+          )}
+          <p className="mb-3 text-xs text-gray-500">
+            A legitimate, official channel for messaging clients — unlike consumer-WhatsApp
+            automation, which risks account bans. If both are filled in, Meta&apos;s Cloud API is
+            used (no reseller markup).
+          </p>
+          <div className="mb-3 rounded-lg border border-gray-100 p-3">
+            <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">
+              Meta Cloud API (recommended — no Twilio)
+            </div>
+            <p className="mb-2 text-xs text-gray-500">
+              Reuses your Facebook Developer app: add the <b>WhatsApp</b> product, verify a phone
+              number, then copy its Phone Number ID and a permanent access token from Business Settings.
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <input className="input" placeholder="Phone Number ID"
+                value={form.whatsapp_cloud_phone_number_id || ""} onChange={(e) => set("whatsapp_cloud_phone_number_id", e.target.value)} />
+              <SecretInput className="input" placeholder="Access token" field="whatsapp_cloud_token" form={form} set={set} saved={data?.secrets_set} />
+            </div>
+          </div>
+          <div className="rounded-lg border border-gray-100 p-3">
+            <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">
+              Twilio WhatsApp (fallback)
+            </div>
+            <p className="mb-2 text-xs text-gray-500">
+              Uses the Twilio account above. From twilio.com → Messaging → Try WhatsApp: sandbox
+              number to test, or an approved WhatsApp Sender for production.
+            </p>
+            <input className="input w-full" placeholder="WhatsApp number, e.g. +14155238886"
+              value={form.twilio_whatsapp_number || ""} onChange={(e) => set("twilio_whatsapp_number", e.target.value)} />
+          </div>
+        </div>
+
+        </div>
+      )}
+
+      {tab === "email" && (
+        <div className="space-y-4">
+        {/* Mailbox send diagnostic — confirm outreach can ACTUALLY go out */}
+        <div className="card mb-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold">📤 Is my email actually sending?</h2>
+            <button className="btn" onClick={checkMailboxes} disabled={checking}>
+              {checking ? "Checking…" : "Test sending"}
+            </button>
+          </div>
+          {!health && <p className="mt-2 text-xs text-gray-500">Click “Test sending” to verify each mailbox can send right now (no email is sent — it just checks the login).</p>}
+          {health && (
+            <div className="mt-3 space-y-2">
+              <div className="text-xs text-gray-400">Outbound mode: <b>{health.outbound_mode}</b></div>
+              {health.accounts.map((a) => (
+                <div key={a.account} className="rounded-lg border border-gray-100 p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">{a.label}{a.address ? ` · ${a.address}` : ""}</span>
+                    <span className={`badge ${a.can_send ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
+                      {a.can_send ? `✅ Sending (${a.method})` : "❌ Not sending"}
+                    </span>
+                  </div>
+                  {a.can_send ? (
+                    <div className="mt-1 text-xs text-gray-500">Sent today {a.sent_today}/{a.daily_cap} · {a.remaining_today} left today</div>
+                  ) : (
+                    <div className="mt-1 text-xs text-red-600">{a.reason}</div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Gmail personal */}
@@ -662,25 +638,6 @@ function Setup() {
           </div>
         </div>
 
-        {/* Calling & texting schedule — pick the days + hours yourself, no code change */}
-        <div className="card">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-semibold">📅 Calling &amp; texting schedule</h2>
-          </div>
-          <p className="mb-3 text-xs text-gray-500">
-            Choose exactly which <b>days</b> and <b>hours</b> auto-calls and texts go out — tap days
-            or use a preset (Weekdays / Weekends / Every day). Hours are 24-hour, in the timezone shown.
-            <b> Emails are not affected</b> — they send 7 days a week. In-thread text <b>replies</b> also
-            ignore this. Changes save when you hit <b>Save</b> below.
-          </p>
-          <div className="grid gap-3">
-            <ScheduleEditor label="📞 Auto-calls" prefix="call" form={form} set={set}
-              cur={data.schedule?.call ?? { days: "Mon,Tue,Wed,Thu,Fri,Sat", start: 8, end: 17, timezone: "America/New_York" }} />
-            <ScheduleEditor label="💬 Texts (outbound)" prefix="sms" form={form} set={set}
-              cur={data.schedule?.text ?? { days: "Mon,Tue,Wed,Thu,Fri,Sat", start: 8, end: 20, timezone: "America/New_York" }} />
-          </div>
-        </div>
-
         {/* Email signature — the identity block on every outbound email */}
         <div className="card">
           <div className="mb-2 flex items-center justify-between">
@@ -787,48 +744,6 @@ function Setup() {
           </div>
         </div>
 
-        {/* Meta app — powers the one-click Facebook/Instagram connect button */}
-        <div className="card">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-semibold">📘 Facebook / Instagram app (one-click connect)</h2>
-            <Badge ok={!!data.meta_app?.configured} />
-          </div>
-          <p className="mb-2 text-xs text-gray-500">
-            Enables the <b>&ldquo;Connect with Facebook/Instagram&rdquo;</b> button on the Connections
-            page — one click instead of pasting tokens, with a long-lived token that auto-refreshes
-            (no more surprise disconnects). From your Meta app (developers.facebook.com): App ID,
-            App Secret, and add the redirect URI below as a <b>Valid OAuth Redirect URI</b>.
-          </p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <input className="input" placeholder={data.meta_app?.app_id || "Facebook App ID"}
-              value={form.facebook_app_id || ""} onChange={(e) => set("facebook_app_id", e.target.value)} />
-            <SecretInput className="input" placeholder="Facebook App Secret" field="facebook_app_secret" form={form} set={set} saved={data?.secrets_set} />
-            <input className="input sm:col-span-2" placeholder={data.meta_app?.redirect_uri || "Redirect URI — https://<backend>/connections/meta/oauth/callback"}
-              value={form.meta_redirect_uri || ""} onChange={(e) => set("meta_redirect_uri", e.target.value)} />
-          </div>
-        </div>
-
-        {/* TikTok app — powers the one-click Connect with TikTok button */}
-        <div className="card">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-semibold">🎵 TikTok app (one-click connect)</h2>
-            <Badge ok={!!data.tiktok_app?.configured} />
-          </div>
-          <p className="mb-2 text-xs text-gray-500">
-            Enables the <b>&ldquo;Connect with TikTok&rdquo;</b> button on the Connections page. From your
-            TikTok app (developers.tiktok.com): Client Key, Client Secret, and add the redirect URI below
-            as a registered redirect URI. Note: until TikTok audits your app, posts publish as private
-            (SELF_ONLY) — that&apos;s a TikTok review step, not a setting.
-          </p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <input className="input" placeholder={data.tiktok_app?.client_key || "TikTok Client Key"}
-              value={form.tiktok_client_key || ""} onChange={(e) => set("tiktok_client_key", e.target.value)} />
-            <SecretInput className="input" placeholder="TikTok Client Secret" field="tiktok_client_secret" form={form} set={set} saved={data?.secrets_set} />
-            <input className="input sm:col-span-2" placeholder={data.tiktok_app?.redirect_uri || "Redirect URI — https://<backend>/connections/tiktok/oauth/callback"}
-              value={form.tiktok_redirect_uri || ""} onChange={(e) => set("tiktok_redirect_uri", e.target.value)} />
-          </div>
-        </div>
-
         {/* Booking links — turn an interested reply into a booked call */}
         <div className="card">
           <div className="mb-2 flex items-center justify-between">
@@ -900,6 +815,212 @@ function Setup() {
           </div>
         </div>
 
+        </div>
+      )}
+
+      {tab === "automation" && (
+        <div className="space-y-4">
+        {/* Daily Autopilot — is the machine set up to EMAIL, TEXT and CALL on its own? */}
+        {ap && (
+          <div className="card mb-4 border-l-4 border-brand">
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="font-semibold">🟢 Daily Autopilot</h2>
+              <button className="btn text-xs" disabled={apBusy} onClick={armAutopilot}>
+                {apBusy ? "Arming…" : "Arm daily autopilot"}
+              </button>
+            </div>
+            <p className="mt-1 mb-3 text-xs text-gray-500">
+              Every day the agents source leads and automatically <b>email</b>, <b>text</b> and{" "}
+              <b>call</b> them — on a schedule, within the daily caps and quiet-hours rules. Each
+              channel needs its automation switched on <i>and</i> a carrier/mailbox connected. This
+              shows what&apos;s live and what&apos;s left. {ap.paused && (
+                <b className="text-red-600">Autopilot is PAUSED — click Arm to resume.</b>
+              )}
+            </p>
+            <div className="grid gap-2">
+              {([["email", "📧 Email"], ["sms", "💬 Texting"], ["call", "📞 Calling"]] as const).map(([k, label]) => {
+                const row = ap[k];
+                return (
+                  <div key={k} className="flex items-start justify-between rounded-lg border border-gray-100 px-3 py-2">
+                    <div>
+                      <span className="text-sm font-medium">{label}</span>
+                      <span className="ml-2 text-xs text-gray-400">{row.schedule}</span>
+                      {!row.ready && row.blockers.length > 0 && (
+                        <p className="mt-0.5 text-xs text-amber-600">Needs: {row.blockers.join("; ")}</p>
+                      )}
+                    </div>
+                    <span className={`badge ${row.ready ? "bg-green-100 text-green-700"
+                      : row.enabled ? "bg-amber-100 text-amber-700" : "bg-gray-100 text-gray-500"}`}>
+                      {row.ready ? "Live" : row.enabled ? "Needs setup" : "Off"}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Do Not Contact — honor opt-out requests instantly (blocks email/text/calls) */}
+        <div className="card mb-4 border-l-4 border-red-500">
+          <h2 className="font-semibold">🚫 Do Not Contact (opt-out)</h2>
+          <p className="mt-1 mb-3 text-xs text-gray-500">
+            Someone asked not to be contacted? Add their email and/or phone here. The compliance
+            gate blocks them on <strong>email, text, and calls</strong> immediately — no redeploy.
+          </p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <input className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              placeholder="Email (e.g. person@example.com)" value={dnc.email}
+              onChange={(e) => setDnc((d) => ({ ...d, email: e.target.value }))} />
+            <input className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              placeholder="Phone (e.g. 6178772608)" value={dnc.phone}
+              onChange={(e) => setDnc((d) => ({ ...d, phone: e.target.value }))} />
+          </div>
+          <button className="btn mt-3 bg-red-600 hover:bg-red-700" onClick={addDnc} disabled={dncBusy}>
+            {dncBusy ? "Adding…" : "🚫 Add to Do Not Contact"}
+          </button>
+          {dncMsg && <p className="mt-2 text-sm text-gray-700">{dncMsg}</p>}
+          {dncList && dncList.entries.length > 0 && (
+            <div className="mt-3 border-t border-gray-100 pt-3">
+              <p className="mb-1 text-xs font-medium text-gray-500">
+                Suppressed ({dncList.entries.length})
+              </p>
+              <ul className="max-h-40 overflow-y-auto text-xs text-gray-600">
+                {dncList.entries.map((d) => (
+                  <li key={d.id} className="flex items-center gap-2 py-0.5">
+                    <span className="badge bg-red-100 text-red-700">{d.kind}</span>
+                    <span className="font-mono">{d.value}</span>
+                    {d.reason && <span className="text-gray-400">— {d.reason}</span>}
+                    <button onClick={() => removeDnc(d.id, d.value)}
+                      className="ml-auto text-gray-400 hover:text-red-600" title="Un-suppress (allow contact again)">✕</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        {/* Businesses — turn each engine on/off */}
+        <div className="card mb-4">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="font-semibold">🏢 Businesses</h2>
+            {bizData && (
+              <div className="flex gap-2">
+                <button className="btn-ghost text-xs" disabled={!!bizBusy} onClick={() => toggleBiz("all", true)}>Turn all on</button>
+                <button className="btn-ghost text-xs" disabled={!!bizBusy} onClick={() => toggleBiz("all", false)}>All off</button>
+              </div>
+            )}
+          </div>
+          <p className="mt-1 mb-3 text-xs text-gray-500">
+            Each engine runs its own agents &amp; scheduled jobs when ON. Insurance is on by default;
+            the rest are off to keep AI spend lean. Flip one on to test it end-to-end. Takes effect on
+            the next scheduled run — no redeploy.
+          </p>
+          <div className="grid gap-2">
+            {(bizData?.businesses || []).map((b) => (
+              <label key={b.key} className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2 text-sm">
+                <span>{b.label}</span>
+                <button
+                  className={`badge ${b.on ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}
+                  disabled={bizBusy === b.key || bizBusy === "all"}
+                  onClick={() => toggleBiz(b.key, !b.on)}>
+                  {bizBusy === b.key ? "…" : b.on ? "ON" : "OFF"}
+                </button>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* Outreach automation toggles (opt-in) */}
+        <div className="card mb-4">
+          <h2 className="font-semibold">⚡ Outreach automation</h2>
+          <p className="mt-1 mb-3 text-xs text-gray-500">
+            Optional hands-off boosters. Both are OFF until you turn them on here and hit Save.
+          </p>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-1"
+              checked={(form.auto_reply_enabled ?? "") === "true"}
+              onChange={(e) => set("auto_reply_enabled", e.target.checked ? "true" : "false")} />
+            <span><strong>Auto-reply to interested leads.</strong> When a lead replies that they&apos;re
+              interested, instantly send the AI reply with your booking link (instead of only drafting it).
+              Only fires on clearly-interested replies; still respects opt-outs and the daily cap.</span>
+          </label>
+          <label className="mt-3 flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-1"
+              checked={(form.sms_followup_enabled ?? "") === "true"}
+              onChange={(e) => set("sms_followup_enabled", e.target.checked ? "true" : "false")} />
+            <span><strong>SMS follow-up to non-repliers.</strong> Text leads who were emailed but never
+              replied, a couple days later. <em>Requires A2P&nbsp;10DLC registration with your texting
+              provider first</em>, or carriers block the texts.</span>
+          </label>
+        </div>
+
+        {/* Hands-free lead intake — email a CSV, it imports itself */}
+        <div className="card mb-4">
+          <h2 className="font-semibold">📥 Auto-import leads by email</h2>
+          <p className="mt-1 mb-3 text-xs text-gray-500">
+            Skip the upload screen: <strong>email or forward a lead CSV</strong> to your connected
+            mailbox with a subject that starts with <code>Import</code>, and it imports itself within
+            ~15&nbsp;minutes. The rest of the subject becomes the category — e.g.
+            <em> “Import DOT Truckers”</em> tags the whole list <strong>DOT&nbsp;Truckers</strong>.
+            Each email imports once (no duplicates), and rows need an email <em>or</em> a phone.
+          </p>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-1"
+              checked={(form.lead_import_enabled ?? "") !== "false"}
+              onChange={(e) => set("lead_import_enabled", e.target.checked ? "true" : "false")} />
+            <span><strong>Auto-import CSV lists emailed in.</strong> On by default. Scans your insurance
+              and personal mailboxes; no-op until Gmail is connected.</span>
+          </label>
+          <div className="mt-3 flex items-center gap-2">
+            <label className="text-sm text-gray-600">Subject must start with:</label>
+            <input className="input max-w-[12rem]" placeholder="import"
+              value={form.lead_import_subject_tag ?? ""}
+              onChange={(e) => set("lead_import_subject_tag", e.target.value)} />
+          </div>
+        </div>
+
+        {/* Two-way test — create a CRM profile for yourself and send a real test
+            email + text, then reply to confirm inbound saves back to the profile. */}
+        <div className="card mb-4">
+          <h2 className="font-semibold">🔁 Test two-way (email + text)</h2>
+          <p className="mt-1 text-xs text-gray-500">
+            Creates a CRM profile for you and sends it a real test email + text. Reply to both —
+            your replies should appear on that profile. (Inbound texts also need the Twilio number&apos;s
+            webhook set to <code>&lt;app&gt;/sms/inbound</code>; inbound email needs Gmail connected via OAuth.)
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <input placeholder="your email" value={tw.email}
+              onChange={(e) => setTw({ ...tw, email: e.target.value })}
+              className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+            <input placeholder="your cell #" value={tw.phone}
+              onChange={(e) => setTw({ ...tw, phone: e.target.value })}
+              className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+            <button className="btn" disabled={twBusy || (!tw.email && !tw.phone)} onClick={runTwoWay}>
+              {twBusy ? "Sending…" : "Create profile & send tests"}
+            </button>
+          </div>
+          {twRes && (
+            <div className="mt-3 space-y-1 text-xs">
+              {twRes.error && <div className="text-red-600">❌ {twRes.error}</div>}
+              {twRes.email && (
+                <div className={twRes.email.sent ? "text-green-700" : "text-red-600"}>
+                  📧 Email: {twRes.email.sent ? "sent — reply to it" : `not sent — ${twRes.email.reason || twRes.email.status}`}
+                </div>
+              )}
+              {twRes.sms && (
+                <div className={twRes.sms.sent ? "text-green-700" : "text-red-600"}>
+                  💬 Text: {twRes.sms.sent ? "sent — reply to it" : `not sent — ${twRes.sms.reason}`}
+                </div>
+              )}
+              {twRes.lead_id && (
+                <a href={`/leads/${twRes.lead_id}`} className="inline-block text-brand underline">
+                  Open the test profile →
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+
         {/* Imported-contacts warm outreach — who to never auto-email */}
         <div className="card">
           <div className="mb-2 flex items-center justify-between">
@@ -918,6 +1039,76 @@ function Setup() {
           {data.contacts_outreach_exclude && (
             <p className="mt-1 text-xs text-gray-400">Currently excluded: {data.contacts_outreach_exclude}</p>
           )}
+        </div>
+
+        </div>
+      )}
+
+      {tab === "data" && (
+        <div className="space-y-4">
+        {/* AI brain (OpenAI) — without this, every AI draft is stub text */}
+        <div className="card">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="font-semibold">🧠 AI brain (OpenAI)</h2>
+            <Badge ok={!!data.ai?.configured} />
+          </div>
+          <p className="mb-2 text-xs text-gray-500">
+            Powers <b>every</b> AI draft — cold emails, quote-intake replies, content, newsletters,
+            lead scoring. Without it the system still runs but writes clearly-marked placeholder text
+            instead of real copy. Paste an <a className="underline" href="https://platform.openai.com/api-keys" target="_blank" rel="noreferrer">OpenAI API key</a> — it takes effect immediately.
+          </p>
+          {!data.ai?.configured && (
+            <div className="mb-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">
+              ⚠️ Not connected — AI drafts are currently placeholder text. Connect a key to turn on real generation.
+            </div>
+          )}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <SecretInput className="input" placeholder="OpenAI API key (sk-…)" field="openai_api_key" form={form} set={set} saved={data?.secrets_set} />
+            <input className="input" placeholder={data.ai?.model || "Model (default gpt-4o)"}
+              value={form.openai_model || ""} onChange={(e) => set("openai_model", e.target.value)} />
+          </div>
+        </div>
+
+        {/* Meta app — powers the one-click Facebook/Instagram connect button */}
+        <div className="card">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="font-semibold">📘 Facebook / Instagram app (one-click connect)</h2>
+            <Badge ok={!!data.meta_app?.configured} />
+          </div>
+          <p className="mb-2 text-xs text-gray-500">
+            Enables the <b>&ldquo;Connect with Facebook/Instagram&rdquo;</b> button on the Connections
+            page — one click instead of pasting tokens, with a long-lived token that auto-refreshes
+            (no more surprise disconnects). From your Meta app (developers.facebook.com): App ID,
+            App Secret, and add the redirect URI below as a <b>Valid OAuth Redirect URI</b>.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <input className="input" placeholder={data.meta_app?.app_id || "Facebook App ID"}
+              value={form.facebook_app_id || ""} onChange={(e) => set("facebook_app_id", e.target.value)} />
+            <SecretInput className="input" placeholder="Facebook App Secret" field="facebook_app_secret" form={form} set={set} saved={data?.secrets_set} />
+            <input className="input sm:col-span-2" placeholder={data.meta_app?.redirect_uri || "Redirect URI — https://<backend>/connections/meta/oauth/callback"}
+              value={form.meta_redirect_uri || ""} onChange={(e) => set("meta_redirect_uri", e.target.value)} />
+          </div>
+        </div>
+
+        {/* TikTok app — powers the one-click Connect with TikTok button */}
+        <div className="card">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="font-semibold">🎵 TikTok app (one-click connect)</h2>
+            <Badge ok={!!data.tiktok_app?.configured} />
+          </div>
+          <p className="mb-2 text-xs text-gray-500">
+            Enables the <b>&ldquo;Connect with TikTok&rdquo;</b> button on the Connections page. From your
+            TikTok app (developers.tiktok.com): Client Key, Client Secret, and add the redirect URI below
+            as a registered redirect URI. Note: until TikTok audits your app, posts publish as private
+            (SELF_ONLY) — that&apos;s a TikTok review step, not a setting.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <input className="input" placeholder={data.tiktok_app?.client_key || "TikTok Client Key"}
+              value={form.tiktok_client_key || ""} onChange={(e) => set("tiktok_client_key", e.target.value)} />
+            <SecretInput className="input" placeholder="TikTok Client Secret" field="tiktok_client_secret" form={form} set={set} saved={data?.secrets_set} />
+            <input className="input sm:col-span-2" placeholder={data.tiktok_app?.redirect_uri || "Redirect URI — https://<backend>/connections/tiktok/oauth/callback"}
+              value={form.tiktok_redirect_uri || ""} onChange={(e) => set("tiktok_redirect_uri", e.target.value)} />
+          </div>
         </div>
 
         {/* Apollo */}
@@ -945,95 +1136,23 @@ function Setup() {
           <SecretInput className="input w-full" placeholder="Google Places API key" field="google_places_api_key" form={form} set={set} saved={data?.secrets_set} />
         </div>
 
-        {/* Carrier routing — texting and calling choose their carrier INDEPENDENTLY */}
-        <div className="card border-l-4 border-brand">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-semibold">📶 Carrier routing (texting vs calling)</h2>
-            <span className="text-xs text-gray-500">
-              texts via <b>{data.sms?.via || "—"}</b> · calls via <b>{data.calling?.via || "—"}</b>
-            </span>
-          </div>
-          <p className="mb-3 text-xs text-gray-500">
-            Texting and calling pick their carrier <b>separately</b> — so you can keep <b>texting on
-            Twilio</b> (already A2P-registered and working) while <b>calling goes through SignalWire</b>
-            {" "}(if Twilio blocked your outbound calls). <b>Auto</b> uses SignalWire when it&apos;s
-            connected, otherwise Twilio. Fill in each carrier&apos;s credentials in the cards below.
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-medium text-gray-600">
-              Texting (SMS) carrier
-              <select className="input mt-1" value={form.sms_provider || "auto"}
-                onChange={(e) => set("sms_provider", e.target.value)}>
-                <option value="auto">Auto (prefer SignalWire, else Twilio)</option>
-                <option value="twilio">Twilio</option>
-                <option value="signalwire">SignalWire</option>
-                <option value="plivo">Plivo</option>
-              </select>
-            </label>
-            <label className="text-xs font-medium text-gray-600">
-              Calling (Voice) carrier
-              <select className="input mt-1" value={form.voice_provider || "auto"}
-                onChange={(e) => set("voice_provider", e.target.value)}>
-                <option value="auto">Auto (prefer SignalWire, else Twilio)</option>
-                <option value="signalwire">SignalWire</option>
-                <option value="twilio">Twilio</option>
-                <option value="plivo">Plivo</option>
-                <option value="vonage">Vonage</option>
-                <option value="sip">Self-hosted SIP</option>
-              </select>
-            </label>
-          </div>
-        </div>
-
-        {/* THE business phone number — one field drives every channel */}
-        <div className="card border-l-4 border-brand">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-semibold">☎️ Business phone number</h2>
-            <Badge ok={!!data.phone?.business_phone} />
-          </div>
-          <p className="mb-3 text-xs text-gray-500">
-            The one Twilio number the app texts and calls from, shows on transfers to your
-            cell, and prints on emails. <b>To change numbers, change it here</b> — saving clears
-            the older per-channel numbers below so nothing keeps using the old one.
-          </p>
-          <input className="input w-full" placeholder={data.phone?.business_phone || "+1 857 555 1234"}
-            value={form.business_phone || ""} onChange={(e) => set("business_phone", e.target.value)} />
-          {data.phone && (
-            <ul className="mt-3 grid gap-1 text-xs text-gray-600 sm:grid-cols-2">
-              <li>Texts from: <b>{data.phone.texting_from || "—"}</b></li>
-              <li>Insurance texts from: <b>{data.phone.insurance_texting_from || "—"}</b></li>
-              <li>Calls show: <b>{data.phone.caller_id || "—"}</b></li>
-              <li>Transfers to your cell show: <b>{data.phone.transfer_caller_id || "—"}</b></li>
-              <li className="sm:col-span-2">Emails show: <b>{data.phone.office_phone || "—"}</b></li>
-            </ul>
-          )}
-          {!!data.phone?.pinned_by_env?.length && (
-            <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-              ⚠️ Set in the server environment, so they override this page:{" "}
-              <b>{data.phone.pinned_by_env.join(", ")}</b>. Remove them in Render → Environment.
-            </div>
-          )}
-        </div>
-
-        {/* Twilio (SMS) */}
+        {/* Jobs API (JSearch) */}
         <div className="card">
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-semibold">💬 Twilio (two-way SMS / texting)</h2>
-            <Badge ok={!!data.sms?.configured} />
+            <h2 className="font-semibold">💼 Jobs API key (LinkedIn / Indeed / Glassdoor)</h2>
+            <Badge ok={!!data.jobs_api?.configured} />
           </div>
           <p className="mb-3 text-xs text-gray-500">
-            Powers the Texts page. From twilio.com → Console: Account SID and Auth Token. The numbers here are optional overrides — leave them blank to text from the business phone number above.
+            Live roles from the top job boards via JSearch. Get a free key at rapidapi.com → JSearch → subscribe → copy the X-RapidAPI-Key. Without it, only free remote boards are searched.
           </p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <SecretInput className="input" placeholder="Account SID" field="twilio_account_sid" form={form} set={set} saved={data?.secrets_set} />
-            <SecretInput className="input" placeholder="Auth Token" field="twilio_auth_token" form={form} set={set} saved={data?.secrets_set} />
-            <input className="input" placeholder="Texting number override (optional)"
-              value={form.twilio_from_number || ""} onChange={(e) => set("twilio_from_number", e.target.value)} />
-            <input className="input" placeholder="Insurance number (optional)"
-              value={form.twilio_insurance_number || ""} onChange={(e) => set("twilio_insurance_number", e.target.value)} />
-          </div>
+          <SecretInput className="input w-full" placeholder="JSearch / RapidAPI key" field="jobs_api_key" form={form} set={set} saved={data?.secrets_set} />
         </div>
 
+        </div>
+      )}
+
+      {tab === "carriers" && (
+        <div className="space-y-4">
         {/* Plivo — voice + SMS provider (Twilio alternative) */}
         <div className="card">
           <div className="mb-2 flex items-center justify-between">
@@ -1142,107 +1261,45 @@ function Setup() {
           </div>
         </div>
 
-        {/* Calling — Twilio Voice (bridge + browser softphone) */}
-        <div className="card">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-semibold">📞 Calling (Twilio Voice)</h2>
-            <Badge ok={!!data.calling?.configured} />
-          </div>
-          <p className="mb-3 text-xs text-gray-500">
-            Click “Call” on a lead → Twilio rings <b>your phone</b>, then connects the lead (recorded, with a consent notice; AI notes post to the timeline). Enter your <b>Twilio Account SID + Auth Token</b> (your Twilio account login — the same one powers both calls and texts) and <b>your cell</b> as the callback number. Browser calling (optional, for when your phone’s dead) also needs a Twilio <b>API Key</b> (SID + Secret) and a <b>TwiML App SID</b>.
-          </p>
-          {data.calling?.bridge_audio_warning && (
-            <div className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-              🔇 <b>Silent transfers:</b> {data.calling.bridge_audio_warning}
-            </div>
-          )}
-          <div className="grid gap-2 sm:grid-cols-2">
-            <SecretInput className="input" placeholder="Twilio Account SID (AC…)" field="twilio_account_sid" form={form} set={set} saved={data?.secrets_set} />
-            <SecretInput className="input" placeholder="Twilio Auth Token" field="twilio_auth_token" form={form} set={set} saved={data?.secrets_set} />
-            <input className="input" placeholder="Your cell to ring +1 617 555 1234"
-              value={form.producer_callback || ""} onChange={(e) => set("producer_callback", e.target.value)} />
-            <input className="input" placeholder="Caller-ID override (optional)"
-              value={form.twilio_voice_number || ""} onChange={(e) => set("twilio_voice_number", e.target.value)} />
-            <input className="input" placeholder="Transfer caller-ID override — LOCAL number (optional)"
-              value={form.transfer_caller_id || ""} onChange={(e) => set("transfer_caller_id", e.target.value)} />
-            <input className="input sm:col-span-2" placeholder="Local-presence pool (optional, comma-separated: +16035551212,+16175551212)"
-              value={form.local_presence_numbers || ""} onChange={(e) => set("local_presence_numbers", e.target.value)} />
-            <input className="input" placeholder="API Key SID (browser calling)"
-              value={form.twilio_api_key_sid || ""} onChange={(e) => set("twilio_api_key_sid", e.target.value)} />
-            <SecretInput className="input" placeholder="API Key Secret (browser calling)" field="twilio_api_key_secret" form={form} set={set} saved={data?.secrets_set} />
-            <input className="input" placeholder="TwiML App SID (browser calling)"
-              value={form.twilio_twiml_app_sid || ""} onChange={(e) => set("twilio_twiml_app_sid", e.target.value)} />
-          </div>
-          <div className="mt-3 flex items-center gap-3">
-            <button type="button" className="btn" onClick={testCall} disabled={callTestBusy}>
-              {callTestBusy ? "Calling…" : "📞 Test call to my phone"}
-            </button>
-            <span className="text-xs text-gray-500">Save first, then tap — your phone should ring within seconds. Proves your carrier + caller-ID + cell all work.</span>
-          </div>
-          {callTestMsg && <p className="mt-2 text-sm text-gray-700">{callTestMsg}</p>}
         </div>
+      )}
 
-        {/* WhatsApp — Meta Cloud API (preferred, no Twilio) or Twilio WhatsApp */}
-        <div className="card">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-semibold">📲 WhatsApp</h2>
-            <Badge ok={!!data.whatsapp?.configured} />
-          </div>
-          {data.whatsapp?.configured && (
-            <p className="mb-2 text-xs text-emerald-700">
-              Active via {data.whatsapp.via === "meta_cloud" ? "Meta's Cloud API (no Twilio)" : "Twilio"}.
-            </p>
-          )}
-          <p className="mb-3 text-xs text-gray-500">
-            A legitimate, official channel for messaging clients — unlike consumer-WhatsApp
-            automation, which risks account bans. If both are filled in, Meta&apos;s Cloud API is
-            used (no reseller markup).
-          </p>
-          <div className="mb-3 rounded-lg border border-gray-100 p-3">
-            <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">
-              Meta Cloud API (recommended — no Twilio)
-            </div>
-            <p className="mb-2 text-xs text-gray-500">
-              Reuses your Facebook Developer app: add the <b>WhatsApp</b> product, verify a phone
-              number, then copy its Phone Number ID and a permanent access token from Business Settings.
-            </p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <input className="input" placeholder="Phone Number ID"
-                value={form.whatsapp_cloud_phone_number_id || ""} onChange={(e) => set("whatsapp_cloud_phone_number_id", e.target.value)} />
-              <SecretInput className="input" placeholder="Access token" field="whatsapp_cloud_token" form={form} set={set} saved={data?.secrets_set} />
-            </div>
-          </div>
-          <div className="rounded-lg border border-gray-100 p-3">
-            <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">
-              Twilio WhatsApp (fallback)
-            </div>
-            <p className="mb-2 text-xs text-gray-500">
-              Uses the Twilio account above. From twilio.com → Messaging → Try WhatsApp: sandbox
-              number to test, or an approved WhatsApp Sender for production.
-            </p>
-            <input className="input w-full" placeholder="WhatsApp number, e.g. +14155238886"
-              value={form.twilio_whatsapp_number || ""} onChange={(e) => set("twilio_whatsapp_number", e.target.value)} />
-          </div>
-        </div>
-
-        {/* Jobs API (JSearch) */}
-        <div className="card">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-semibold">💼 Jobs API key (LinkedIn / Indeed / Glassdoor)</h2>
-            <Badge ok={!!data.jobs_api?.configured} />
-          </div>
-          <p className="mb-3 text-xs text-gray-500">
-            Live roles from the top job boards via JSearch. Get a free key at rapidapi.com → JSearch → subscribe → copy the X-RapidAPI-Key. Without it, only free remote boards are searched.
-          </p>
-          <SecretInput className="input w-full" placeholder="JSearch / RapidAPI key" field="jobs_api_key" form={form} set={set} saved={data?.secrets_set} />
-        </div>
-
+      {/* One Save for every tab: what you typed on any tab is kept until you save. */}
+      <div className="sticky bottom-0 mt-4 space-y-2 border-t border-gray-200 bg-white/95 py-3">
         <button className="btn" onClick={save} disabled={busy}>{busy ? "Saving…" : "Save & connect"}</button>
         <p className="text-xs text-gray-400">
           Stored securely server-side and never shown again. After connecting Gmail, the Lead Pipeline Health panel
           on the Insurance/BnB pages will turn green and outreach will start flowing.
         </p>
       </div>
+    </div>
+  );
+}
+
+type SetupTab = "phone" | "email" | "automation" | "data" | "carriers";
+
+const SETUP_TABS: { key: SetupTab; label: string; hint: string }[] = [
+  { key: "phone", label: "☎️ Phone & texting", hint: "Business number, calling, texting, schedule" },
+  { key: "email", label: "📧 Email", hint: "Mailboxes, signature, senders, booking links" },
+  { key: "automation", label: "⚡ Automation", hint: "Autopilot, businesses, opt-outs, imports" },
+  { key: "data", label: "🧠 AI & data", hint: "OpenAI, lead sources, social apps" },
+  { key: "carriers", label: "🛠️ Other carriers", hint: "Plivo, Vonage, SIP, SignalWire (backups)" },
+];
+
+function SetupTabs({ tab, setTab }: { tab: SetupTab; setTab: (t: SetupTab) => void }) {
+  const active = SETUP_TABS.find((t) => t.key === tab);
+  return (
+    <div className="mb-4">
+      <div className="flex flex-wrap gap-2" role="tablist">
+        {SETUP_TABS.map((t) => (
+          <button key={t.key} type="button" role="tab" aria-selected={t.key === tab}
+            onClick={() => setTab(t.key)}
+            className={t.key === tab ? "btn text-sm" : "btn-ghost text-sm"}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {active && <p className="mt-2 text-xs text-gray-500">{active.hint}</p>}
     </div>
   );
 }
