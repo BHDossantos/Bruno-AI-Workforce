@@ -79,6 +79,25 @@ def test_saving_business_phone_clears_stale_overrides(client, numbers):  # clien
         _forget("business_phone", "twilio_voice_number", "producer_office_phone")
 
 
+@requires_db
+def test_new_business_number_leaves_the_old_one_out_of_the_pool(client, numbers):
+    from app import runtime_config
+    from app.database import SessionLocal
+    from app.models import Setting
+    db = SessionLocal()
+    try:
+        runtime_config.save(db, "business_phone", OLD)
+        runtime_config.save(db, "local_presence_numbers", f"{OLD}, +16175550100")
+        runtime_config.save(db, "business_phone", NEW)
+        assert numbers.local_presence_numbers == "+16175550100"
+        assert db.get(Setting, "cfg:local_presence_numbers").value == "+16175550100"
+        from app.integrations import twilio_voice
+        assert twilio_voice.local_presence_from("+18335551234") == NEW
+    finally:
+        db.close()
+        _forget("business_phone", "local_presence_numbers")
+
+
 def _forget(*fields):
     from app.database import SessionLocal
     from app.models import Setting
