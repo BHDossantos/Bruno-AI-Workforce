@@ -927,8 +927,8 @@ def test_email_template_wraps_body_with_signature_and_footer():
     assert "Hi there" in out
     assert "Thrust Insurance" in out  # signature/footer
     assert "Bruno Dossantos" in out and "insurance agent" in out
-    assert "tel:+18338547055" in out and "tel:+16039308272" in out  # office + cell click-to-call
-    assert "(833) 854-7055" in out and "16039308272" in out          # shown as configured
+    assert "tel:+18573801011" in out and "tel:+16039308272" in out  # office + cell click-to-call
+    assert "(857) 380-1011" in out and "16039308272" in out          # shown as configured
     assert "unsubscribe" in out.lower()  # CAN-SPAM footer
     assert email_template.render(None) is None
 
@@ -940,7 +940,7 @@ def test_email_template_wraps_body_with_signature_and_footer():
     # SavoryMind restaurant outreach gets its own tagline signature, not the IT one.
     savory = email_template.render("Hi chef", account="savorymind")
     assert "SavoryMind" in savory and "tastes better" in savory
-    assert "tel:+18338547055" in savory                 # same producer phones
+    assert "tel:+18573801011" in savory                 # same producer phones
     assert "MBA, MSIT" not in savory                     # not the consulting signature
 
     # AI placeholders + sign-off are stripped; only the real signature remains.
@@ -1591,10 +1591,12 @@ def test_sms_configured_accepts_either_number():
     from app.config import settings
     from app.integrations import sms
     orig = (settings.twilio_account_sid, settings.twilio_auth_token,
-            settings.twilio_from_number, settings.twilio_insurance_number)
+            settings.twilio_from_number, settings.twilio_insurance_number,
+            settings.business_phone)
     try:
         settings.twilio_account_sid, settings.twilio_auth_token = "AC1", "tok"
         settings.twilio_from_number = settings.twilio_insurance_number = ""
+        settings.business_phone = ""
         assert sms.is_configured() is False  # creds but no number
         settings.twilio_insurance_number = "+16035550100"
         assert sms.is_configured() is True   # insurance number alone is enough
@@ -1606,7 +1608,8 @@ def test_sms_configured_accepts_either_number():
         assert sms.number_for("insurance") == "+16175550111"
     finally:
         (settings.twilio_account_sid, settings.twilio_auth_token,
-         settings.twilio_from_number, settings.twilio_insurance_number) = orig
+         settings.twilio_from_number, settings.twilio_insurance_number,
+         settings.business_phone) = orig
 
 
 def test_sms_send_normalizes_from_and_to_to_e164(monkeypatch):
@@ -7659,7 +7662,7 @@ def test_setup_connect_status_and_save(client, auth_headers):
                       "apollo", "google_places", "sms", "whatsapp", "calling", "jobs_api", "instantly",
                       "smartlead", "resend", "meta_app", "tiktok_app", "booking",
                       "contacts_outreach_exclude", "newsletter_banners",
-                      "signature", "email_from", "schedule"}
+                      "signature", "email_from", "schedule", "phone"}
     # Per-secret "is a value stored" map: booleans only, keyed by secret field,
     # never the secret value itself.
     assert isinstance(s["secrets_set"], dict)
