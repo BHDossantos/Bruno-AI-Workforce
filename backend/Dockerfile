@@ -2,7 +2,7 @@
 # (trixie), which renamed the Chromium runtime libs with a `t64` suffix
 # (libasound2 -> libasound2t64, etc.) so the apt install below can't find them.
 # Bookworm keeps the names this Dockerfile installs.
-FROM python:3.12-slim-bookworm
+FROM python:3.15-slim-bookworm
 
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 # Hosted images must not silently inherit Python's local-development defaults.
