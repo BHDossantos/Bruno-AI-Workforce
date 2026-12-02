@@ -95,7 +95,36 @@ export default function PrivacyPage() {
         </div>
 
         <div>
-          <h2 className="text-lg font-semibold">8. Contact</h2>
+          <h2 className="text-lg font-semibold">8. Text messaging (SMS)</h2>
+          <p>
+            Thrust Insurance (operated by licensed insurance producer Bruno Dos
+            Santos) sends account and customer-care text messages to clients and
+            prospects who provide their mobile number and agree to be contacted by
+            text — for example when requesting a quote, during an existing policy
+            relationship, or by opting in on a form. These messages include policy
+            and account updates, appointment and callback scheduling, billing and
+            claims assistance, information needed to service or quote a policy, and
+            replies to your questions.
+          </p>
+          <p className="mt-2">
+            <strong>
+              We do not sell or share your SMS opt-in data or personal information
+              with third parties for marketing purposes.
+            </strong>{" "}
+            Your mobile number, opt-in status, and message history are used only to
+            provide the messaging described above.
+          </p>
+          <p className="mt-2">
+            Message frequency varies based on your interactions with us. Message
+            and data rates may apply. You can opt out at any time by replying{" "}
+            <strong>STOP</strong>; reply <strong>HELP</strong> for help. Opting in
+            to text messages is never a condition of purchasing any product or
+            service.
+          </p>
+        </div>
+
+        <div>
+          <h2 className="text-lg font-semibold">9. Contact</h2>
           <p>
             For privacy questions or data-deletion requests, contact{" "}
             <a className="text-brand underline" href="mailto:brunodossantos707@gmail.com">
