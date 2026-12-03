@@ -63,6 +63,7 @@ from .routers import (
     profile,
     reports,
     resend_webhook,
+    opt_in,
     restaurants,
     sales,
     setup,
@@ -211,6 +212,7 @@ app.include_router(businesses.router)
 app.include_router(sales.router)
 app.include_router(webhooks.router)
 app.include_router(resend_webhook.router)
+app.include_router(opt_in.router)
 
 
 @app.get("/health", tags=["system"])

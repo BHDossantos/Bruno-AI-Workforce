@@ -86,7 +86,43 @@ export default function TermsPage() {
         </div>
 
         <div>
-          <h2 className="text-lg font-semibold">8. Contact</h2>
+          <h2 className="text-lg font-semibold">8. SMS / text messaging terms</h2>
+          <p>
+            Thrust Insurance (operated by licensed insurance producer Bruno Dos
+            Santos) offers an SMS program for account and customer-care messages.
+          </p>
+          <ul className="mt-2 list-disc pl-5">
+            <li>
+              <strong>Program &amp; purpose:</strong> account and policy updates,
+              appointment and callback scheduling, billing and claims assistance,
+              information needed to service or complete a quote you requested, and
+              replies to your questions.
+            </li>
+            <li>
+              <strong>How you opt in:</strong> you provide your mobile number and
+              agree to receive texts directly from Thrust Insurance — on our online
+              opt-in form, in person, or by phone. We only message people who gave
+              us their number directly. Consent is not a condition of any purchase.
+            </li>
+            <li>
+              <strong>Frequency &amp; cost:</strong> message frequency varies based
+              on your interactions with us. Message and data rates may apply.
+            </li>
+            <li>
+              <strong>Opt out / help:</strong> reply <strong>STOP</strong> at any
+              time to stop messages; reply <strong>HELP</strong> for help, or
+              contact us at the email below or 857-380-1011.
+            </li>
+            <li>
+              <strong>Privacy:</strong> we do not sell or share your SMS opt-in data
+              or personal information with third parties for marketing purposes. See
+              our <a className="text-brand underline" href="/privacy">Privacy Policy</a>.
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h2 className="text-lg font-semibold">9. Contact</h2>
           <p>
             Questions about these Terms can be sent to{" "}
             <a className="text-brand underline" href="mailto:brunodossantos707@gmail.com">
