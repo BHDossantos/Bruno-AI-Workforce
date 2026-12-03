@@ -589,7 +589,7 @@ async def plivo_status(request: Request, lead_id: str = "", db: Session = Depend
 
 
 # ── Public Vonage webhooks (NCCO / JSON) — used when voice_provider routes to Vonage ─
-@router.post("/vonage/amd")
+@router.post("/vonage/amd", dependencies=[Depends(reject_unverified_mutation_callback)])
 async def vonage_amd(request: Request, lead_id: str = "", db: Session = Depends(get_db)):
     """Vonage auto-dial answer webhook → returns the NCCO (JSON). Transfer-off default
     leaves the recorded voicemail; transfer-on connects a live answer to your cell."""
@@ -603,7 +603,7 @@ async def vonage_amd(request: Request, lead_id: str = "", db: Session = Depends(
     return vonage_voice.amd_ncco(answered or None, lead_id or None)
 
 
-@router.post("/vonage/bridge")
+@router.post("/vonage/bridge", dependencies=[Depends(reject_unverified_mutation_callback)])
 async def vonage_bridge(request: Request, lead_phone: str = "", lead_id: str = "",
                         db: Session = Depends(get_db)):
     """Returned to Vonage after YOU answer a bridge call — dials the lead."""
@@ -611,7 +611,7 @@ async def vonage_bridge(request: Request, lead_phone: str = "", lead_id: str = "
     return vonage_voice.bridge_ncco(lead_phone, lead_id or None)
 
 
-@router.post("/vonage/record-vm")
+@router.post("/vonage/record-vm", dependencies=[Depends(reject_unverified_mutation_callback)])
 async def vonage_record_vm(db: Session = Depends(get_db)):
     """Played when we call you to record your voicemail drop (Vonage)."""
     _refresh(db)
@@ -665,7 +665,7 @@ def sip_health(db: Session = Depends(get_db), _=Depends(_read)):
 # ── Public self-hosted SIP softswitch webhooks (FreeSWITCH HTTAPI / XML) ───────
 # Served when voice_provider routes to our own FreeSWITCH. Same fetch-instructions
 # shape as TwiML/NCCO, but FreeSWITCH's HTTAPI XML dialect. See integrations/sip_voice.py.
-@router.post("/sip/amd")
+@router.post("/sip/amd", dependencies=[Depends(reject_unverified_mutation_callback)])
 async def sip_amd(request: Request, lead_id: str = "", db: Session = Depends(get_db)):
     """Auto-dial answer → machine gets the recorded drop; a live human transfers to
     your cell (when enabled). Reads mod_amd's result, which FreeSWITCH HTTAPI posts
@@ -682,7 +682,7 @@ async def sip_amd(request: Request, lead_id: str = "", db: Session = Depends(get
                     media_type=_XML)
 
 
-@router.post("/sip/bridge")
+@router.post("/sip/bridge", dependencies=[Depends(reject_unverified_mutation_callback)])
 def sip_bridge(lead_phone: str = "", lead_id: str = "", db: Session = Depends(get_db)):
     """Returned after YOU answer a bridge call — consent, then dial the lead."""
     _refresh(db)
@@ -690,7 +690,7 @@ def sip_bridge(lead_phone: str = "", lead_id: str = "", db: Session = Depends(ge
                     media_type=_XML)
 
 
-@router.post("/sip/record-vm")
+@router.post("/sip/record-vm", dependencies=[Depends(reject_unverified_mutation_callback)])
 def sip_record_vm(db: Session = Depends(get_db)):
     """Played when we call you to record your voicemail drop (FreeSWITCH)."""
     _refresh(db)

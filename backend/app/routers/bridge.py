@@ -6,6 +6,7 @@ Twilio). Authenticated with a single shared secret in the X-Bridge-Token header
 (set BRIDGE_TOKEN). Endpoints are intentionally NOT behind the user login because
 the Mac helper is a machine client.
 """
+import hmac
 from datetime import datetime, timezone
 from typing import Literal
 import secrets
@@ -24,7 +25,7 @@ router = APIRouter(prefix="/bridge", tags=["bridge"])
 
 
 def _auth(token: str | None) -> None:
-    if not settings.bridge_token or token != settings.bridge_token:
+    if not settings.bridge_token or not hmac.compare_digest((token or "").encode(), settings.bridge_token.encode()):
         raise HTTPException(status_code=401, detail="Invalid or missing bridge token")
 
 

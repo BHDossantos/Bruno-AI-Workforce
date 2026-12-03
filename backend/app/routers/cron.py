@@ -4,6 +4,7 @@ Lets Cloud Scheduler (GCP) or cron-job.org drive the daily agents, follow-ups,
 and inbound sync without the in-process APScheduler — ideal for scale-to-zero
 hosting. Every call must send header ``X-Cron-Token: <CRON_SECRET>``.
 """
+import hmac
 import logging
 
 from fastapi import APIRouter, Depends, Header, HTTPException
@@ -19,7 +20,7 @@ log = logging.getLogger("bruno.cron")
 
 
 def _auth(token: str | None) -> None:
-    if not settings.cron_secret or token != settings.cron_secret:
+    if not settings.cron_secret or not hmac.compare_digest((token or "").encode(), settings.cron_secret.encode()):
         raise HTTPException(status_code=401, detail="Invalid or missing cron token")
 
 
