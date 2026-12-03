@@ -244,5 +244,8 @@ def health_db():
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
         return {"db": "ok"}
-    except Exception as exc:  # surface the real connection error
-        return {"db": "error", "detail": str(exc)[:600]}
+    except Exception as exc:
+        # Public endpoint: keep the full error (host, user, driver text) in the
+        # server log and return only its type.
+        log.exception("Database health check failed")
+        return {"db": "error", "detail": type(exc).__name__}
