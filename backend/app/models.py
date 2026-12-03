@@ -1184,5 +1184,22 @@ class SeoAudit(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class SmsOptIn(Base):
+    """A direct SMS consent record captured by the public /opt-in form — the
+    proof-of-consent audit trail carriers require for A2P 10DLC. One brand-new
+    table; nothing here is ever auto-dialed or auto-texted without a human acting."""
+    __tablename__ = "sms_opt_ins"
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    phone: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    email: Mapped[str | None] = mapped_column(String)
+    message: Mapped[str | None] = mapped_column(Text)
+    consent: Mapped[bool] = mapped_column(Boolean, default=True)
+    consent_text: Mapped[str | None] = mapped_column(Text)  # the exact wording they agreed to
+    source: Mapped[str] = mapped_column(String, default="web_opt_in_form")
+    ip: Mapped[str | None] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 # Register new opt-in calling tables with the existing create_all lifecycle.
 from .calling_capacity_models import CallHandler, CallPermit, CallReservation, CallLeadHold  # noqa: E402,F401
