@@ -37,7 +37,9 @@ export default function OptInPage() {
     <main className="mx-auto max-w-xl px-6 py-12 text-gray-800">
       <header className="mb-6">
         <div className="text-2xl font-bold text-[#6d28d9]">Thrust Insurance</div>
-        <p className="mt-1 text-sm text-gray-500">Licensed insurance — Bruno Dos Santos</p>
+        <p className="mt-1 text-sm text-gray-500">
+          B&amp;B Global Services LLC, d/b/a Thrust Insurance — licensed insurance, producer Bruno Dos Santos
+        </p>
       </header>
 
       {status === "done" ? (

@@ -97,8 +97,9 @@ export default function PrivacyPage() {
         <div>
           <h2 className="text-lg font-semibold">8. Text messaging (SMS)</h2>
           <p>
-            Thrust Insurance (operated by licensed insurance producer Bruno Dos
-            Santos) sends account and customer-care text messages to clients and
+            B&amp;B Global Services LLC, doing business as Thrust Insurance
+            (licensed insurance producer Bruno Dos Santos), sends account and
+            customer-care text messages to clients and
             prospects who provide their mobile number and agree to be contacted by
             text — for example when requesting a quote, during an existing policy
             relationship, or by opting in on a form. These messages include policy
