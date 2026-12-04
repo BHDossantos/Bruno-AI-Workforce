@@ -54,8 +54,11 @@ export default function OptInPage() {
         <>
           <h1 className="text-2xl font-bold">Get a quote &amp; text updates</h1>
           <p className="mt-2 text-sm text-gray-600">
-            Enter your details and we&apos;ll follow up about your insurance. By opting in below you agree to
-            receive account and customer-care text messages from Thrust Insurance.
+            Enter your name and mobile number below and check the box to opt in. By opting in you agree to
+            receive <strong>account and customer-care text messages</strong> from Thrust Insurance — things
+            like policy and account updates, appointment and callback scheduling, billing and claims
+            assistance, information needed to service or complete a quote you requested, and replies to your
+            questions. This form is the only way we collect your consent to text you.
           </p>
 
           <form onSubmit={submit} className="mt-6 space-y-4">
