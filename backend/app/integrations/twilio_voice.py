@@ -258,14 +258,19 @@ def inbound_twiml(forward: bool = True) -> str:
     ``forward=False`` (calls paused in-app, or the Emergency Stop) does NOT ring the
     cell — the caller gets a short message and voicemail instead, so pausing calls in
     the app actually stops the producer's phone from ringing on call-backs too."""
-    greeting = ("<Say>Thank you for calling Thrust Insurance. Please hold while we "
-                "connect you to a licensed producer.</Say>")
+    # Greet as "<producer first name> with Thrust Insurance" (editable via the
+    # producer_name setting; defaults to Bruno).
+    producer_first = (settings.producer_name or "Bruno").split()[0] or "Bruno"
+    # A natural, non-robotic neural TTS voice for every spoken prompt.
+    say = 'voice="Polly.Matthew-Neural"'
+    greeting = (f"<Say {say}>Thank you for calling {producer_first} with Thrust Insurance. "
+                "Please hold while we connect you to a licensed producer.</Say>")
     to = _transfer_number()
     if not forward or not to:  # paused, or no forwarding number — take a message
-        msg = ("Thanks for calling Thrust Insurance. No one is available to take your "
-               "call right now. Please leave a message after the tone and we'll call you "
-               "right back.")
-        return _xml(f"<Say>{msg}</Say>"
+        msg = (f"Thank you for calling {producer_first} with Thrust Insurance. No one is "
+               "available to take your call right now. Please leave a message after the "
+               "tone and we'll call you right back.")
+        return _xml(f"<Say {say}>{msg}</Say>"
                     '<Record maxLength="120" playBeep="true"/>')
     # Local (non-toll-free) caller-ID so the forwarded leg to the cell carries audio.
     caller_id = bridge_caller_id(to)
@@ -273,7 +278,7 @@ def inbound_twiml(forward: bool = True) -> str:
     # timeout=20: ring the cell ~20s. If unanswered the document continues to the
     # voicemail prompt below (a completed/answered call never reaches it).
     dial = f'<Dial{cid} timeout="20">{to}</Dial>'
-    voicemail = ("<Say>Sorry we missed you. Please leave a message after the tone and "
+    voicemail = (f"<Say {say}>Sorry we missed you. Please leave a message after the tone and "
                  'we will call you right back.</Say><Record maxLength="120" playBeep="true"/>')
     return _xml(greeting + dial + voicemail)
 
