@@ -1,0 +1,20 @@
+# SavoryMind, Italian, mixed: presenter (the owner) + b-roll stills. Rome brand, so Italian voice.
+brand: savorymind
+lang: it
+voice: ../assets/voices/savorymind-oste.wav
+music: ../assets/music/savorymind-bed.wav         # "light Italian trattoria jazz, brushed drums, warm, instrumental"
+end_card: {title: "SavoryMind", sub: "savorymind.net", color: "0x2b1a14"}
+scenes:
+  - kind: still
+    image: ../assets/cast/sav-empty-table.png
+    line: "Martedì sera. Tavoli vuoti, e la cucina pronta per niente."
+  - kind: presenter
+    portrait: ../assets/cast/sav-owner.png
+    portrait_prompt: >-
+      Vertical phone photo, the owner of a small Roman trattoria in his 50s, apron, standing by the pass,
+      warm evening light, candid, realistic
+    prompt: A Roman trattoria owner talks to camera at the pass, warm and relaxed, small hand gestures.
+    line: "Con SavoryMind vedo chi arriva, cosa gli piace, e riempio la sala anche il martedì."
+  - kind: still
+    image: ../assets/cast/sav-full-room.png
+    line: "Clienti felici, sala piena, e una serata che torna nei conti."
