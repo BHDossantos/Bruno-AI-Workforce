@@ -153,3 +153,14 @@ def test_unsigned_sip_upload_blocked_before_storage(setup,monkeypatch):
 def test_unsigned_local_fixture_remains_available(setup):
     setup[1].secure_runtime=False
     assert setup[0].post('/calls/vonage/event',json={}).status_code==200
+
+
+@pytest.mark.parametrize('path',[
+    '/calls/vonage/amd','/calls/vonage/bridge','/calls/vonage/record-vm',
+    '/calls/sip/amd','/calls/sip/bridge','/calls/sip/record-vm',
+])
+def test_unsigned_alternate_call_instructions_blocked(setup,path):
+    # These return call instructions that can include the producer's own cell;
+    # with no signature protocol configured they must not answer in production.
+    options={'json':{}} if '/vonage/' in path else {'data':{'amd_result':'human'}}
+    assert setup[0].post(path,**options).status_code==503
