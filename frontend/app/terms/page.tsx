@@ -88,8 +88,9 @@ export default function TermsPage() {
         <div>
           <h2 className="text-lg font-semibold">8. SMS / text messaging terms</h2>
           <p>
-            Thrust Insurance (operated by licensed insurance producer Bruno Dos
-            Santos) offers an SMS program for account and customer-care messages.
+            B&amp;B Global Services LLC, doing business as Thrust Insurance
+            (licensed insurance producer Bruno Dos Santos), offers an SMS program
+            for account and customer-care messages.
           </p>
           <ul className="mt-2 list-disc pl-5">
             <li>
