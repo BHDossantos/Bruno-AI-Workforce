@@ -11,7 +11,7 @@ from .. import sms_engine, outbound_guard
 from ..database import get_db
 from ..callback_auth import require_twilio_callback, require_plivo_callback
 from ..integrations import sms
-from ..models import Lead, ManualContact, Message, Restaurant
+from ..models import Lead, ManualContact, Message, Restaurant, SmsOptIn
 from ..security import require_role
 
 router = APIRouter(tags=["sms"])
@@ -273,6 +273,54 @@ def webhooks_view(db: Session = Depends(get_db), _=Depends(_read)):
         pass
     from ..integrations import telco_provisioning
     return telco_provisioning.current_inbound_webhooks()
+
+
+class SmsConsent(BaseModel):
+    phone: str
+    name: str | None = None
+    email: str | None = None
+    consent_text: str | None = Field(default=None, max_length=1000)
+    source: str = "verbal_call"
+    send: str | None = None  # optional first text to send immediately after logging consent
+
+
+@router.post("/sms/mark-consent")
+def mark_consent(body: SmsConsent, db: Session = Depends(get_db), _=Depends(_write)):
+    """Record a positive SMS consent captured OFF the web form — e.g. a prospect from
+    a cold/DOT list said "yes, text me" on a call. This is the compliant bridge that
+    lets us text a lead who didn't opt in online: it logs the proof-of-consent
+    (SmsOptIn — who, number, the wording, time) a carrier/TCPA audit expects, and, if
+    ``send`` is given, sends that one text right away. Never records consent for a
+    number that already texted STOP."""
+    try:
+        from .. import runtime_config
+        runtime_config.apply_to_settings(db)
+    except Exception:
+        pass
+    target = sms._e164(body.phone)
+    if not target:
+        raise HTTPException(422, "Invalid phone number")
+    if sms_engine.is_opted_out(db, target):
+        return {"ok": False, "consent_id": None,
+                "reason": "This number texted STOP — we can't record consent or text them."}
+    row = SmsOptIn(
+        name=(body.name or "").strip() or "(consent captured on call)",
+        phone=target,
+        email=(body.email or "").strip() or None,
+        consent=True,
+        consent_text=((body.consent_text or "").strip()
+                      or "Verbal SMS consent captured by a licensed producer during a phone call."),
+        source=(body.source or "verbal_call").strip() or "verbal_call",
+    )
+    db.add(row)
+    db.commit()
+    out = {"ok": True, "consent_id": str(row.id), "phone": target, "sent": False}
+    if body.send and body.send.strip():
+        sid, err = sms.send_with_error(target, body.send.strip(), account="insurance")
+        out["sent"] = bool(sid)
+        out["sent_sid"] = sid
+        out["send_error"] = None if sid else err
+    return out
 
 
 @router.post("/sms/inbound", dependencies=[Depends(require_twilio_callback)])
