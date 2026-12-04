@@ -63,6 +63,7 @@ from .routers import (
     profile,
     reports,
     resend_webhook,
+    opt_in,
     restaurants,
     sales,
     setup,
@@ -211,6 +212,7 @@ app.include_router(businesses.router)
 app.include_router(sales.router)
 app.include_router(webhooks.router)
 app.include_router(resend_webhook.router)
+app.include_router(opt_in.router)
 
 
 @app.get("/health", tags=["system"])
@@ -242,5 +244,8 @@ def health_db():
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
         return {"db": "ok"}
-    except Exception as exc:  # surface the real connection error
-        return {"db": "error", "detail": str(exc)[:600]}
+    except Exception as exc:
+        # Public endpoint: keep the full error (host, user, driver text) in the
+        # server log and return only its type.
+        log.exception("Database health check failed")
+        return {"db": "error", "detail": type(exc).__name__}

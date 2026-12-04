@@ -229,13 +229,13 @@ def save(db, field: str, value: str) -> bool:
     # so the 16-char password authenticates regardless of how it was copied.
     if field.endswith("app_password"):
         value = "".join(value.split())
+    if field == "business_phone":
+        _clear_number_overrides(db, new=value)
     row = db.get(Setting, _PREFIX + field)
     if row is None:
         row = Setting(key=_PREFIX + field)
         db.add(row)
     row.value = value
-    if field == "business_phone":
-        _clear_number_overrides(db)
     db.commit()
     try:
         setattr(settings, field, value)
@@ -244,19 +244,37 @@ def save(db, field: str, value: str) -> bool:
     return True
 
 
-def _clear_number_overrides(db) -> None:
+def _clear_number_overrides(db, new: str = "") -> None:
     """A new business number replaces every per-channel copy. Blank the stored
     overrides (and the live values) so no old number can keep winning; a stale
-    override in the database is exactly how an old number kept ringing."""
-    from .phone_numbers import OVERRIDES
+    override in the database is exactly how an old number kept ringing. The old
+    numbers are also taken out of the local-presence pool, which picks caller-IDs
+    for outbound calls and transfers; the pool's other numbers stay."""
+    from .phone_numbers import OVERRIDES, e164
+    old = {e164(settings.business_phone)}
     for f in OVERRIDES:
+        old.add(e164(getattr(settings, f, "") or ""))
         row = db.get(Setting, _PREFIX + f)
         if row is not None:
+            old.add(e164(row.value))
             row.value = ""
         try:
             setattr(settings, f, "")
         except Exception:  # pragma: no cover
             pass
+    old -= {"", e164(new)}
+    pool = (settings.local_presence_numbers or "").strip()
+    if old and pool:
+        kept = ",".join(n.strip() for n in pool.split(",")
+                        if n.strip() and e164(n) not in old)
+        if kept != pool:
+            row = db.get(Setting, _PREFIX + "local_presence_numbers")
+            if row is not None:
+                row.value = kept
+            try:
+                settings.local_presence_numbers = kept
+            except Exception:  # pragma: no cover
+                pass
 
 
 def _secrets_set(db) -> dict:
