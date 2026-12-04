@@ -115,6 +115,18 @@ def run(db: Session) -> dict:
         db.rollback()
         add("everquote_hot", False, f"error: {str(exc)[:120]}")
 
+    # 7. Inbound SMS + Voice webhooks point at THIS app (AUTO-FIX): otherwise a reply
+    #    text or a return call hits the carrier's demo responder instead of us — the
+    #    "texting isn't two-way" / "the number just rings a demo greeting" bug. The app
+    #    sets them itself via the carrier API; no console step. No-ops without a carrier.
+    try:
+        from .integrations import telco_provisioning
+        res = telco_provisioning.ensure_inbound_webhooks()
+        add("telephony_webhooks", res.get("ok", True), res.get("summary", "checked"),
+            fixed=bool(res.get("updated")))
+    except Exception as exc:
+        add("telephony_webhooks", False, f"error: {str(exc)[:120]}")
+
     healthy = all(c["ok"] for c in checks)
     fixed = sum(1 for c in checks if c["fixed"])
     issues = [c["name"] for c in checks if not c["ok"]]

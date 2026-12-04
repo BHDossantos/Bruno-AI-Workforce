@@ -243,6 +243,38 @@ async def sms_status(request: Request, db: Session = Depends(get_db)):
     return Response(content="", media_type="application/xml")
 
 
+class ProvisionWebhooks(BaseModel):
+    force: bool = False
+
+
+@router.post("/sms/provision-webhooks")
+def provision_webhooks(body: ProvisionWebhooks = ProvisionWebhooks(),
+                       db: Session = Depends(get_db), _=Depends(_write)):
+    """One-click fix for 'texting isn't two-way': point the business number's inbound
+    SMS (and Voice) webhooks at THIS app using the carrier's own API — no Twilio/
+    SignalWire console step. Idempotent; returns exactly what was changed."""
+    try:
+        from .. import runtime_config
+        runtime_config.apply_to_settings(db)  # use the creds/numbers saved in Setup
+    except Exception:
+        pass
+    from ..integrations import telco_provisioning
+    return telco_provisioning.ensure_inbound_webhooks(force=body.force)
+
+
+@router.get("/sms/webhooks")
+def webhooks_view(db: Session = Depends(get_db), _=Depends(_read)):
+    """Show where each business number's inbound SMS/Voice webhooks point RIGHT NOW,
+    vs. where they should — so a 'replies go to the demo responder' setup is visible."""
+    try:
+        from .. import runtime_config
+        runtime_config.apply_to_settings(db)
+    except Exception:
+        pass
+    from ..integrations import telco_provisioning
+    return telco_provisioning.current_inbound_webhooks()
+
+
 @router.post("/sms/inbound", dependencies=[Depends(require_twilio_callback)])
 async def inbound(request: Request, db: Session = Depends(get_db)):
     """Twilio inbound-SMS webhook (public). Stores the text + links the contact."""
