@@ -480,7 +480,17 @@ async def call_status(request: Request, lead_id: str = "", db: Session = Depends
     msg.delivery_status = status
     # 'ringing' is proof the carrier reached the phone; keep the row Dialing but record it.
     if status == "ringing" and msg.status == "Dialing":
-        msg.body = "📞 Ringing your phone now (SignalWire connected the call)…"
+        # Report the REAL carrier + caller-ID number — not a hard-coded "SignalWire"
+        # (a leftover from the SignalWire-only days that made Twilio calls look like
+        # they went out on SignalWire / the old number).
+        try:
+            from ..integrations import telco, twilio_voice
+            carrier = telco.label("voice")
+            num = twilio_voice.pretty_phone(twilio_voice._voice_number())
+            via = carrier + (f" · {num}" if num else "")
+        except Exception:
+            via = "your carrier"
+        msg.body = f"📞 Ringing your phone now ({via} connected the call)…"
     elif status in ("completed", "answered") and int(duration or 0) > 0:
         if msg.status == "Dialing":
             msg.status = "Sent"
