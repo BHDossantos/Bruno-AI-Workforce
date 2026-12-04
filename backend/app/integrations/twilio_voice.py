@@ -263,13 +263,17 @@ def inbound_twiml(forward: bool = True) -> str:
     producer_first = (settings.producer_name or "Bruno").split()[0] or "Bruno"
     # A natural, non-robotic neural TTS voice for every spoken prompt.
     say = 'voice="Polly.Matthew-Neural"'
-    greeting = (f"<Say {say}>Thank you for calling {producer_first} with Thrust Insurance. "
-                "Please hold while we connect you to a licensed producer.</Say>")
+    greeting = (f"<Say {say}>Hi there, and thank you so much for calling! I hope you're "
+                f"having a great day. You've reached {producer_first} with Thrust Insurance. "
+                "Hang tight for just a moment while I connect you with a licensed "
+                "producer who'd love to help you out.</Say>")
     to = _transfer_number()
     if not forward or not to:  # paused, or no forwarding number — take a message
-        msg = (f"Thank you for calling {producer_first} with Thrust Insurance. No one is "
-               "available to take your call right now. Please leave a message after the "
-               "tone and we'll call you right back.")
+        msg = (f"Hi there, and thank you so much for calling {producer_first} with Thrust "
+               "Insurance. I hope you're having a great day! We're sorry we just missed you "
+               "— everyone's with other clients right now. Please leave your name and "
+               "number after the tone, and we'll give you a call right back. Thanks again, "
+               "and take care.")
         return _xml(f"<Say {say}>{msg}</Say>"
                     '<Record maxLength="120" playBeep="true"/>')
     # Local (non-toll-free) caller-ID so the forwarded leg to the cell carries audio.
@@ -278,8 +282,10 @@ def inbound_twiml(forward: bool = True) -> str:
     # timeout=20: ring the cell ~20s. If unanswered the document continues to the
     # voicemail prompt below (a completed/answered call never reaches it).
     dial = f'<Dial{cid} timeout="20">{to}</Dial>'
-    voicemail = (f"<Say {say}>Sorry we missed you. Please leave a message after the tone and "
-                 'we will call you right back.</Say><Record maxLength="120" playBeep="true"/>')
+    voicemail = (f"<Say {say}>Aw, sorry we missed you — thanks so much for your patience! "
+                 "Please leave your name and number after the tone, and we'll give you a "
+                 'call right back. Have a wonderful day.</Say>'
+                 '<Record maxLength="120" playBeep="true"/>')
     return _xml(greeting + dial + voicemail)
 
 
