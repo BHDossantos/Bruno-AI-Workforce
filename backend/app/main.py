@@ -51,6 +51,7 @@ from .routers import (
     deliverability,
     delivery,
     finance,
+    lead_intake,
     leads,
     memory,
     messages,
@@ -213,6 +214,7 @@ app.include_router(sales.router)
 app.include_router(webhooks.router)
 app.include_router(resend_webhook.router)
 app.include_router(opt_in.router)
+app.include_router(lead_intake.router)
 
 
 @app.get("/health", tags=["system"])

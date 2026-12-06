@@ -1203,3 +1203,4 @@ class SmsOptIn(Base):
 
 # Register new opt-in calling tables with the existing create_all lifecycle.
 from .calling_capacity_models import CallHandler, CallPermit, CallReservation, CallLeadHold  # noqa: E402,F401
+from .lead_intake_models import LeadIntake  # noqa: E402,F401
