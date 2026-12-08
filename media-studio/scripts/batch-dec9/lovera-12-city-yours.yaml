@@ -1,0 +1,27 @@
+# When a city becomes yours (storylines doc, Dec 6). AI dramatization: the presenter is generated, not a real person.
+brand: lovera
+lang: en
+exaggeration: 0.5
+cfg_weight: 0.45
+end_card:
+  title: Where did Rome first feel like home? Tell Lovera.
+  sub: joinlovera.com
+  color: '0x3a1f2b'
+scenes:
+- kind: presenter
+  portrait: ../../assets/cast/lovera-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A woman around 30, chestnut hair tied back, denim jacket, sitting
+    at a small café table in Rome in the afternoon, relaxed smile, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: There's a point after moving to Rome when the city stops feeling like a postcard.
+- kind: still
+  image: ../../assets/cast/lovera-12-city-yours-broll0.png
+  image_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. An espresso cup set down on the marble counter of a small Roman
+    café bar, morning light, barista's hand in frame
+  line: Sometimes it's as small as somebody remembering how you take your coffee. Il solito? The usual?
+- kind: presenter
+  portrait: ../../assets/cast/lovera-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A woman around 30, chestnut hair tied back, denim jacket, sitting
+    at a small café table in Rome in the afternoon, relaxed smile, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: Suddenly, a place where you used to be a stranger feels like yours. Meeting people can start there too. Go back to a place you like. Say hello again.

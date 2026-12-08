@@ -22,6 +22,7 @@ class Scene:
     portrait_prompt: str | None = None  # presenter: make the still with FLUX.1 schnell if no file yet
     prompt: str = "A person talking naturally to camera, warm light, handheld phone video."
     image: str | None = None      # still
+    image_prompt: str | None = None  # still: draw it with FLUX.1 schnell (GPU) if the file isn't there yet
     video: str | None = None      # clip
     start: float = 0.0            # clip: where to start in the source
     audio: str | None = None      # use this recording instead of TTS (e.g. a real voice note)
@@ -133,6 +134,11 @@ def build(spec: Spec, out_mp4: Path, work: Path | None = None) -> dict:
             raw = talk(Path(sc.portrait), Path(line_wav), work / f"s{i}_talk.mp4", sc.prompt, engine=spec.engine)
             visuals.video_clip(raw, scene_d, v)
         elif sc.kind == "still":
+            if not (sc.image and Path(sc.image).exists()):
+                if not sc.image_prompt:
+                    raise RuntimeError(f"scene {i}: missing image {sc.image}")
+                from .portrait import portrait
+                sc.image = str(portrait(sc.image_prompt, Path(sc.image or work / f"s{i}_still.png"), seed=100 + i))
             visuals.still_clip(Path(sc.image), scene_d, v, seed=i)
         elif sc.kind == "clip":
             visuals.video_clip(Path(sc.video), scene_d, v, start=sc.start)

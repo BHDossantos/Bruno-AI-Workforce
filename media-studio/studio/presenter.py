@@ -28,6 +28,14 @@ def talk(portrait: Path, voice_wav: Path, out_mp4: Path, prompt: str,
     raise ValueError(engine)
 
 
+def _vram_gb() -> float:
+    try:
+        import torch
+        return torch.cuda.get_device_properties(0).total_memory / 2**30
+    except Exception:
+        return 0.0
+
+
 def _infinitetalk(portrait, voice_wav, out_mp4, prompt, size, fast):
     spec = {"prompt": prompt, "cond_video": str(portrait), "cond_audio": {"person1": str(voice_wav)}}
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
@@ -42,7 +50,7 @@ def _infinitetalk(portrait, voice_wav, out_mp4, prompt, size, fast):
         cmd += ["--lora_dir", WEIGHTS / "lightx2v/lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors",
                 "--lora_scale", 1, "--sample_steps", 4, "--sample_text_guide_scale", 1,
                 "--sample_audio_guide_scale", 2, "--sample_shift", 2]
-    if os.environ.get("LOW_VRAM") == "1":  # 24 GB cards (RTX 4090): offload DiT weights
+    if os.environ.get("LOW_VRAM") == "1" or _vram_gb() < 40:  # 24 GB cards (RTX 3090/4090): offload DiT weights
         cmd += ["--num_persistent_param_in_dit", 0]
     run(cmd, cwd=INFINITETALK_DIR)
     return Path(out_mp4)

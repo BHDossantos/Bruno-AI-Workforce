@@ -1,0 +1,27 @@
+# Ask this after hello (storylines doc, Dec 6). AI dramatization: the presenter is generated, not a real person.
+brand: lovera
+lang: en
+exaggeration: 0.5
+cfg_weight: 0.45
+end_card:
+  title: What made your week better? Comment below.
+  sub: joinlovera.com
+  color: '0x3a1f2b'
+scenes:
+- kind: presenter
+  portrait: ../../assets/cast/lovera-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A woman around 30, chestnut hair tied back, denim jacket, sitting
+    at a small café table in Rome in the afternoon, relaxed smile, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: 'It''s easy to start a first date with: what do you do? Fair question.'
+- kind: still
+  image: ../../assets/cast/lovera-14-after-hello-broll0.png
+  image_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A small handwritten card reading What made your week better on an
+    aperitivo table in Rome with two spritz glasses, golden hour
+  line: 'It doesn''t tell me what someone is like on a good day. Try: what made your week better?'
+- kind: presenter
+  portrait: ../../assets/cast/lovera-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A woman around 30, chestnut hair tied back, denim jacket, sitting
+    at a small café table in Rome in the afternoon, relaxed smile, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: My answer might be a walk after dinner with no plan. Yours might be music in the kitchen. Either way, now we're actually talking.
