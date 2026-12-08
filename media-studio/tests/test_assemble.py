@@ -28,3 +28,12 @@ def test_build(tmp_path):
     assert out.exists()
     assert abs(duration(out) - rep["seconds"]) < 0.1
     assert 7 < rep["seconds"] < 10   # 0.2 + 2.4 + .3 + 3.1 + .3 + 2.6
+
+
+def test_presenter_falls_back_to_still_without_gpu(tmp_path):
+    img = tmp_path / "p.png"; _ff("-f", "lavfi", "-i", "testsrc2=s=768x1344", "-frames:v", 1, img)
+    v1 = tmp_path / "v1.wav"; _ff("-f", "lavfi", "-i", "sine=f=200:d=2.0", "-af", "tremolo=f=5:d=0.8", v1)
+    spec = Spec(brand="learnnoelia", card_title="Try it free", card_sub="learnnoelia.com",
+                scenes=[Scene(kind="presenter", portrait=str(img), audio=str(v1), line="Ninety-two exams. Again.")])
+    rep = build(spec, tmp_path / "o.mp4")
+    assert "presenter shown as a still" in " ".join(rep.get("notes", []))

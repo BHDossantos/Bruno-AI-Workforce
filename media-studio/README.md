@@ -5,8 +5,9 @@ with an AI presenter talking to camera, a human-sounding voice, b-roll, burned c
 and an end card. Every model is open source **with a licence that allows commercial use**, and runs
 on a GPU we rent by the minute, so a video costs cents instead of dollars.
 
-Status (Dec 4, 2026): code done; CPU assembly tested; GPU stages (voice, presenter, stills, music)
-written against each project's documented interface but **not run yet**. They need a rented GPU
+Status (Dec 8, 2026): code done; CPU assembly tested; voice, presenter, stills and music written
+against each project's documented interface but **not run on real models yet** (the build machine can't
+download model weights). Laptop mode added: everything except the moving presenter runs without a GPU. They need a rented GPU
 (first test run about $5-10). Sample scripts' wording is not approved copy.
 
 ## What ElevenLabs does for us today, and what replaces it
@@ -77,6 +78,23 @@ $1.89/h serverless; RTX 4090 $0.34-0.89/h.
 
 750 videos at ~13 min each is ~160 GPU hours a month, about 5.5 h a day on one GPU, so one serverless
 worker covers it. Storage: ~150 GB network volume for weights at ~$0.07/GB/month.
+
+## Run it on Bruno's computer (free, no GPU)
+
+Voice, captions, stills, clips and the edit all run on a normal Mac (Apple silicon) or PC. Only the moving
+AI presenter needs an NVIDIA GPU; without one, presenter scenes show the presenter still with a slow push-in.
+
+```bash
+git clone https://github.com/BHDossantos/Bruno-AI-Workforce && cd Bruno-AI-Workforce/media-studio
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-local.txt        # plus ffmpeg (Mac: brew install ffmpeg)
+python doctor.py --download                  # checks the setup, downloads the voice models once (~3 GB)
+# put three teacher stills in assets/cast/ (names in scripts/learnnoelia-local.yaml), then:
+python make_video.py scripts/learnnoelia-local.yaml -o out/ln-local.mp4 --qa
+```
+
+A 30 s video takes a few minutes on a laptop CPU, less on Apple silicon. Listen to it before anything else:
+the voice has to pass the human-voice gate in the content standard.
 
 ## Deploy (RunPod, scale to zero)
 

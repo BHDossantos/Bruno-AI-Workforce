@@ -30,8 +30,8 @@ def speak(text: str, out_wav: Path, lang: str = "en", voice_ref: str | None = No
           exaggeration: float = 0.5, cfg_weight: float = 0.5, device: str | None = None) -> Path:
     """Render one line. exaggeration ~0.4-0.7 sounds conversational; cfg_weight lower = slower, calmer."""
     import torchaudio as ta
-    from .util import has_gpu
-    device = device or ("cuda" if has_gpu() else "cpu")
+    from .util import best_device
+    device = device or best_device()
     m = _model(lang, device)
     kw = dict(exaggeration=exaggeration, cfg_weight=cfg_weight)
     if voice_ref:

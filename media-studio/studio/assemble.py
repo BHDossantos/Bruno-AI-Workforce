@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 
 from . import captions, visuals
-from .util import FPS, SR, duration, mkdir, run
+from .util import FPS, SR, duration, has_gpu, mkdir, run
 
 GAP = 0.30        # breath between lines
 LEAD_IN = 0.20    # silence before the first word
@@ -118,7 +118,14 @@ def build(spec: Spec, out_mp4: Path, work: Path | None = None) -> dict:
 
         # 2. picture for this scene
         v = work / f"s{i}.mp4"
-        if sc.kind == "presenter":
+        if sc.kind == "presenter" and not has_gpu():
+            # No NVIDIA GPU here (e.g. a laptop): keep the video buildable by showing the
+            # presenter still with a slow push-in under the same voice line.
+            if not (sc.portrait and Path(sc.portrait).exists()):
+                raise RuntimeError(f"scene {i}: presenter needs a GPU, or a portrait file to fall back to")
+            visuals.still_clip(Path(sc.portrait), scene_d, v, seed=i)
+            report.setdefault("notes", []).append(f"scene {i}: no GPU, presenter shown as a still")
+        elif sc.kind == "presenter":
             from .presenter import talk
             if not (sc.portrait and Path(sc.portrait).exists()):
                 from .portrait import portrait

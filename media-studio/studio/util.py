@@ -19,11 +19,25 @@ def duration(path) -> float:
 
 
 def has_gpu() -> bool:
+    """An NVIDIA GPU (needed for the AI presenter, FLUX stills and fast music)."""
     try:
         import torch  # noqa
         return torch.cuda.is_available()
     except Exception:
         return False
+
+
+def best_device() -> str:
+    """cuda (NVIDIA) > mps (Apple silicon Mac) > cpu. Voice and captions run on all three."""
+    try:
+        import torch
+        if torch.cuda.is_available():
+            return "cuda"
+        if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
+            return "mps"
+    except Exception:
+        pass
+    return "cpu"
 
 
 def need(binary: str):
