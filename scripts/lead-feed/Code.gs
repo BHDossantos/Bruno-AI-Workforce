@@ -88,8 +88,11 @@ function nameFrom_(text) {
   return s.length > 80 ? '' : s;
 }
 
+// A do-not-contact column may hold a plain yes, or a note like
+// "DO NOT MAIL - hard bounce"; either one blocks the lead.
 function isYes_(v) {
-  return /^(yes|y|true|1|x)$/i.test(String(v || '').trim());
+  var s = String(v || '').trim();
+  return /^(yes|y|true|1|x)$/i.test(s) || /do not (mail|contact|send|call)|bounce|opt(ed)?[ -]?out/i.test(s);
 }
 
 /** Map one sheet row to an intake lead, or null to skip it. Pure: no Google calls. */

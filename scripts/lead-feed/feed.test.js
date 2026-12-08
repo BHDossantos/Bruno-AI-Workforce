@@ -45,3 +45,11 @@ test('italian numbers get +39 and do_not_mail column flags dnc', () => {
   assert.equal(th.do_not_contact, true);
   assert.equal(th.address, 'Boston, MA');
 });
+
+test('a do-not-mail note (not just "yes") blocks the lead', () => {
+  const s = src('Thrust Contractor');
+  const h = H('email', 'business_name', 'do_not_mail');
+  assert.equal(toLead_(s, h, ['a@b.example', 'X', 'DO NOT MAIL - hard bounce 2026-09-17']).do_not_contact, true);
+  assert.equal(toLead_(s, h, ['a@b.example', 'X', 'VERIFY - dots stripped on send']).do_not_contact, false);
+  assert.equal(toLead_(s, h, ['a@b.example', 'X', '']).do_not_contact, false);
+});
