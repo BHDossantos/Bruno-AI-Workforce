@@ -3,5 +3,10 @@
 # AI-presenter scenes fall back to a still of the presenter unless an NVIDIA GPU is present.
 # Also needs ffmpeg on PATH (Mac: brew install ffmpeg).
 pyyaml>=6
-chatterbox-tts>=0.1.7
+chatterbox-tts==0.1.7
 faster-whisper>=1.2
+# The bundled Perth 1.0.1 imports pkg_resources; do not silently disable watermarking.
+resemble-perth==1.0.1
+setuptools>=65,<81
+# Required when the local environment uses a SOCKS proxy for model downloads.
+socksio>=1.0,<2

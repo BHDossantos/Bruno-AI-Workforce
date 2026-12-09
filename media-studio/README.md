@@ -114,3 +114,39 @@ the voice has to pass the human-voice gate in the content standard.
 - 480p generation is upscaled to 1080x1920, so it's a little softer than the Veo + Topaz videos. 720p mode
   costs about twice the GPU time.
 - Italian and Spanish voices are less proven than English in Chatterbox; listen before using.
+
+## First presenter acceptance test
+
+Use an original, permission-cleared, vertical 15–25 second video filmed with the
+presenter speaking on camera. Pick a centered frame and a quiet room. The
+recorded-presenter route keeps the clip’s own audio and never substitutes or
+clones a voice. Stock synthetic narration and a talking avatar are separate
+routes. CPU still fallback is not an on-camera presenter pass.
+
+```yaml
+brand: learnnoelia
+lang: en
+label: null
+scenes:
+  - kind: recorded_presenter
+    video: approved-Presenter.mp4
+    start: 0
+    seconds: 15
+    line: "Write the approved transcript here for caption fallback."
+end_card:
+  title: LearnNoelia
+  sub: learnnoelia.com
+```
+
+Run `python make_video.py presenter.yaml -o out/presenter.mp4 --qa`. Review
+original speech, captions, framing and lip sync on a phone before release.
+For stock or detached narration, add `voice_tempo: 0.8` to the scene script
+for the slower pacing used in the Spanish test. The control preserves pitch
+and deliberately does not stretch the presenter’s own clip. When there is no
+music, the default end card is short enough to avoid unnecessary dead air.
+
+On a restricted computer, set `MEDIA_STUDIO_CACHE` to a writable directory
+before running the studio. This configures the Hugging Face and tokenizer
+caches without changing HOME; any individually configured caches take
+precedence. Install `requirements-local.txt` inside a virtual environment.
+`python doctor.py` checks the watermark dependency before model inference.

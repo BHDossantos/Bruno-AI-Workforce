@@ -3,8 +3,8 @@
 
   python make_video.py scripts/learnnoelia-sunday.yaml -o out/learnnoelia-sunday.mp4 [--qa]
 
-Presenter scenes and TTS need the GPU box (see gpu/). Still/clip scenes with a recorded
-`audio:` file render on any machine with ffmpeg.
+Synthetic presenter scenes require an NVIDIA GPU. CPU mode can use a recorded presenter
+clip with its own audio, or make a captioned video from stills and stock narration.
 """
 import argparse, json, subprocess, sys
 from pathlib import Path
@@ -24,5 +24,6 @@ print(json.dumps(rep, indent=2))
 if a.qa:
     gate = Path(__file__).parent / "qa" / "qa_gate.py"
     cap = " ".join(s.line for s in spec.scenes) + f" {spec.card_title} {spec.card_sub}"
+    engine = "chatterbox" if any(s.kind != "recorded_presenter" and not s.audio for s in spec.scenes) else "recorded"
     sys.exit(subprocess.call([sys.executable, str(gate), a.out, "--brand", spec.brand, "--caption", cap,
-                              "--voice", "chatterbox"]))
+                              "--voice", engine]))
