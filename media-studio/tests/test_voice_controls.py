@@ -64,3 +64,21 @@ def test_recorded_presenter_runs_from_scene_script(tmp_path, monkeypatch):
     assert report["scenes"] == [{"kind":"recorded_presenter","seconds":2.5,"audio":"original"}]
     assert abs(duration(output) - 3.5) < 0.10   # un-stretched recording + short silent end card
     subprocess.run(["ffmpeg", "-v", "error", "-i", str(output), "-f", "null", "-"], check=True)
+
+
+def test_strict_presenter_rejects_stills_and_no_cuda(monkeypatch):
+    from studio import assemble
+    with pytest.raises(ValueError, match="no AI presenter"):
+        assemble.require_ai_presenter(Spec(brand="learnnoelia", scenes=[assemble.Scene(kind="still", line="Hello")]))
+    monkeypatch.setattr(assemble, "has_gpu", lambda: False)
+    spec = Spec(brand="learnnoelia", scenes=[assemble.Scene(kind="presenter", line="Hello")])
+    with pytest.raises(RuntimeError, match="no CUDA GPU"):
+        assemble.require_ai_presenter(spec)
+
+
+def test_strict_presenter_rejects_missing_engine_files(tmp_path, monkeypatch):
+    from studio import presenter
+    monkeypatch.setattr(presenter, "INFINITETALK_DIR", tmp_path / "engine")
+    monkeypatch.setattr(presenter, "WEIGHTS", tmp_path / "weights")
+    with pytest.raises(RuntimeError, match="generate_infinitetalk.py"):
+        presenter.check_installation("infinitetalk")

@@ -10,15 +10,22 @@ import argparse, json, subprocess, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from studio.assemble import Spec, build  # noqa: E402
+from studio.assemble import Spec, build, require_ai_presenter  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("script")
 ap.add_argument("-o", "--out", required=True)
 ap.add_argument("--qa", action="store_true", help="run qa/qa_gate.py on the result")
+ap.add_argument("--require-ai-presenter", action="store_true",
+                help="fail if a generated talking presenter cannot run; never fall back to a still")
 a = ap.parse_args()
 
 spec = Spec.load(Path(a.script))
+if a.require_ai_presenter:
+    try:
+        require_ai_presenter(spec)
+    except (RuntimeError, ValueError) as exc:
+        ap.exit(2, f"Presenter not ready: {exc}\n")
 rep = build(spec, Path(a.out))
 print(json.dumps(rep, indent=2))
 if a.qa:

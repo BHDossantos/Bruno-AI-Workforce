@@ -77,6 +77,16 @@ class Spec:
                    card_image=p(card.get("image")), card_color=card.get("color", "0x111111"), **d)
 
 
+def require_ai_presenter(spec: Spec):
+    """Release-check preflight: prevent a recorded clip or still from counting as AI video."""
+    if not any(sc.kind == "presenter" for sc in spec.scenes):
+        raise ValueError("this script has no AI presenter scene")
+    if not has_gpu():
+        raise RuntimeError("no CUDA GPU detected; the AI presenter cannot render on this computer")
+    from .presenter import check_installation
+    check_installation(spec.engine)
+
+
 def _pad_audio(src, seconds, out, lead=0.0):
     af = f"adelay={int(lead*1000)}:all=1,apad,atrim=0:{seconds:.3f}" if lead else f"apad,atrim=0:{seconds:.3f}"
     run(["ffmpeg", "-y", "-v", "error", "-i", src, "-af", af, "-ar", SR, "-ac", 1, out])

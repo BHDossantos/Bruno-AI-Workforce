@@ -150,3 +150,21 @@ before running the studio. This configures the Hugging Face and tokenizer
 caches without changing HOME; any individually configured caches take
 precedence. Install `requirements-local.txt` inside a virtual environment.
 `python doctor.py` checks the watermark dependency before model inference.
+
+### AI-generated presenter acceptance (no filming needed)
+
+For the script-to-avatar path, use an original synthetic presenter portrait or a
+portrait cleared for any intended likeness use. This path does not require
+recorded footage of Bruno or a voice clone. A stock voice can drive the synthetic
+presenter's speech. Run the first short test with:
+
+```bash
+python make_video.py ai-presenter.yaml -o out/ai-presenter.mp4 --require-ai-presenter --qa
+```
+
+The strict flag rejects missing CUDA support or missing local presenter setup
+instead of rendering a still. Passing preflight does not prove inference,
+lip synchronization, commercial rights for all model components, or throughput.
+On the target GPU, render one short synthetic sample, then inspect actual head
+motion, lips against audio, captions and timing on a phone. Only then benchmark
+a representative batch across the five brands. Do not publish from preflight.
