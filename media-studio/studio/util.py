@@ -1,4 +1,4 @@
-import json, shutil, subprocess
+import json, os, shutil, subprocess
 from pathlib import Path
 
 W, H, FPS = 1080, 1920, 30
@@ -49,3 +49,17 @@ def mkdir(p) -> Path:
     p = Path(p)
     p.mkdir(parents=True, exist_ok=True)
     return p
+
+def configure_model_cache():
+    """Respect host defaults unless MEDIA_STUDIO_CACHE names a writable cache root."""
+    root = os.environ.get("MEDIA_STUDIO_CACHE")
+    if not root:
+        return
+    root = Path(root).expanduser().resolve()
+    # Set before importing the clients, which read these paths at import time.
+    for key, child in (("HF_HOME", "huggingface"), ("PKUSEG_HOME", "pkuseg"), ("XDG_CACHE_HOME", "xdg")):
+        if key not in os.environ:
+            try:
+                os.environ[key] = str(mkdir(root / child))
+            except OSError as exc:
+                raise RuntimeError(f"Model cache is not writable: {root}. Set MEDIA_STUDIO_CACHE to a writable directory.") from exc
