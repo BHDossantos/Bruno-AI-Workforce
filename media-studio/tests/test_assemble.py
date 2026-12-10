@@ -37,3 +37,17 @@ def test_presenter_falls_back_to_still_without_gpu(tmp_path):
                 scenes=[Scene(kind="presenter", portrait=str(img), audio=str(v1), line="Ninety-two exams. Again.")])
     rep = build(spec, tmp_path / "o.mp4")
     assert "presenter shown as a still" in " ".join(rep.get("notes", []))
+
+
+def test_finish_fixes_852x1280_16k(tmp_path):
+    from studio.finish import finish, probe
+    src = tmp_path / "draft.mp4"
+    _ff("-f", "lavfi", "-i", "testsrc2=s=852x1280:r=25", "-f", "lavfi", "-i", "sine=f=300:d=4:sample_rate=16000",
+        "-t", 4, "-c:v", "libx264", "-c:a", "aac", "-ar", 16000, "-ac", 1, src)
+    rep = finish(src, tmp_path / "out.mp4")
+    s = probe(tmp_path / "out.mp4")
+    v = [x for x in s if x["codec_type"] == "video"][0]
+    a = [x for x in s if x["codec_type"] == "audio"][0]
+    assert (v["width"], v["height"]) == (1080, 1920)
+    assert a["sample_rate"] == "48000" and a["channels"] == 2
+    assert rep["warning"]
