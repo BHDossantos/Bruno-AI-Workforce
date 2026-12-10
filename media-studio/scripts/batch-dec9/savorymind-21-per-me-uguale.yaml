@@ -1,0 +1,27 @@
+# Per me è uguale (storylines doc, Dec 6). AI dramatization: the presenter is generated, not a real person.
+brand: savorymind
+lang: it
+exaggeration: 0.5
+cfg_weight: 0.45
+end_card:
+  title: Scrivi le tue tre parole per stasera.
+  sub: savorymind.net
+  color: '0x2b1a14'
+scenes:
+- kind: presenter
+  portrait: ../../assets/cast/savorymind-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. An Italian woman in her mid 30s, dark wavy hair, cream linen
+    shirt, sitting at a trattoria table in Rome in the evening, warm light, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: Il messaggio più pericoloso della serata? Per me è uguale.
+- kind: still
+  image: ../../assets/cast/savorymind-21-per-me-uguale-broll0.png
+  image_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A phone on a kitchen table in a Rome apartment showing a generic
+    group chat with no readable names, evening light, a glass of water beside it
+  line: 'Lo scriviamo tutti, poi passiamo mezz''ora a mandare ristoranti che nessuno sceglie. Io parto da tre parole: vicino, tranquillo, caldo.'
+- kind: presenter
+  portrait: ../../assets/cast/savorymind-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. An Italian woman in her mid 30s, dark wavy hair, cream linen
+    shirt, sitting at a trattoria table in Rome in the evening, warm light, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: Magari tu vuoi il contrario. Almeno abbiamo qualcosa da cui partire. La serata comincia quando smetti di cercare il posto perfetto e ti metti a tavola.

@@ -1,0 +1,2 @@
+# CPU assembly (still/clip scenes, captions, music mix). Needs ffmpeg with libass on PATH.
+pyyaml>=6

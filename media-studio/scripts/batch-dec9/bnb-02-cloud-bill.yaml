@@ -1,0 +1,27 @@
+# The cloud bill nobody can explain (storylines doc, Dec 6). AI dramatization: the presenter is generated, not a real person.
+brand: bnb
+lang: en
+exaggeration: 0.5
+cfg_weight: 0.45
+end_card:
+  title: Understand the jump before making a cut.
+  sub: bnbglobal.net
+  color: '0x14213d'
+scenes:
+- kind: presenter
+  portrait: ../../assets/cast/bnb-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A calm engineering lead in her early 40s, short dark hair, navy
+    crew-neck sweater, sitting at a desk in a small modern office in the evening, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: If your cloud bill jumped and nobody knows why, don't start by telling the team to cut twenty percent.
+- kind: still
+  image: ../../assets/cast/bnb-02-cloud-bill-broll0.png
+  image_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. Close-up of a printed cloud invoice marked SAMPLE on a desk, a hand
+    circling one line with a red pen, evening office light
+  line: Ask what changed. More customers? A new workload? Something nobody meant to leave running?
+- kind: presenter
+  portrait: ../../assets/cast/bnb-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A calm engineering lead in her early 40s, short dark hair, navy
+    crew-neck sweater, sitting at a desk in a small modern office in the evening, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: Those are three different conversations. The goal isn't the smallest bill. It's knowing which part earns its keep. If you're staring at that bill right now, let's look at what changed.

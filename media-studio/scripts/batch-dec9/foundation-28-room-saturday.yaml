@@ -1,0 +1,28 @@
+# One room on a Saturday (storylines doc, Dec 6). AI dramatization: the presenter is generated, not a real person.
+brand: foundation
+lang: en
+exaggeration: 0.5
+cfg_weight: 0.45
+end_card:
+  title: Have a space in Rome? Message the Foundation.
+  sub: espositodossantosfoundation.org
+  color: '0x1f2d24'
+scenes:
+- kind: presenter
+  portrait: ../../assets/cast/foundation-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A music teacher in her 40s, curly dark hair, green cardigan,
+    sitting beside a music stand in a simple rehearsal room in Rome, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: A room can sit empty for two hours on a Saturday.
+- kind: still
+  image: ../../assets/cast/foundation-28-room-saturday-broll0.png
+  image_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. An empty community room in Rome with one chair and one music stand
+    in the middle, light switched on, wooden floor, afternoon light
+  line: To somebody learning music, those might be two hours they look forward to all week.
+- kind: presenter
+  portrait: ../../assets/cast/foundation-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A music teacher in her 40s, curly dark hair, green cardigan,
+    sitting beside a music stand in a simple rehearsal room in Rome, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: We're looking at what it takes to bring instruments, teachers and a safe place to practice together. If you run a school or community space in Rome and have a room that might fit, tell us about
+    it.
