@@ -9,7 +9,7 @@ Chatterbox embeds Resemble's inaudible Perth watermark in every file; we keep it
 """
 from pathlib import Path
 
-from .util import SR, run
+from .util import SR, configure_model_cache, run
 
 _MODELS = {}
 
@@ -17,6 +17,7 @@ _MODELS = {}
 def _model(lang: str, device: str):
     key = (lang == "en", device)
     if key not in _MODELS:
+        configure_model_cache()
         if lang == "en":
             from chatterbox.tts import ChatterboxTTS
             _MODELS[key] = ChatterboxTTS.from_pretrained(device=device)

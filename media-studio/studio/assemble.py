@@ -11,12 +11,13 @@ from .util import FPS, SR, duration, has_gpu, mkdir, run
 
 GAP = 0.30        # breath between lines
 LEAD_IN = 0.20    # silence before the first word
-CARD_SECONDS = 2.6
+MUSIC_CARD_SECONDS = 2.6
+SILENT_CARD_SECONDS = 1.0
 
 
 @dataclass
 class Scene:
-    kind: str                     # presenter | still | clip
+    kind: str                     # presenter | recorded_presenter | still | clip
     line: str                     # what is said over this scene (also the captions)
     portrait: str | None = None   # presenter: still of the AI presenter
     portrait_prompt: str | None = None  # presenter: make the still with FLUX.1 schnell if no file yet
@@ -24,7 +25,8 @@ class Scene:
     image: str | None = None      # still
     image_prompt: str | None = None  # still: draw it with FLUX.1 schnell (GPU) if the file isn't there yet
     video: str | None = None      # clip
-    start: float = 0.0            # clip: where to start in the source
+    start: float = 0.0            # video: where to start in the source
+    seconds: float | None = None  # recorded_presenter: optional length from start
     audio: str | None = None      # use this recording instead of TTS (e.g. a real voice note)
     voice: str | None = None      # per-scene voice reference (two-person stories)
 
@@ -45,7 +47,13 @@ class Spec:
     engine: str = "infinitetalk"
     exaggeration: float = 0.5
     cfg_weight: float = 0.5
+    voice_tempo: float = 1.0   # generated or detached narration only; preserves pitch
     extra: dict = field(default_factory=dict)
+
+    def __post_init__(self):
+        if (isinstance(self.voice_tempo, bool) or not isinstance(self.voice_tempo, (int, float))
+                or not 0.65 <= self.voice_tempo <= 1.25):
+            raise ValueError("voice_tempo must be a number from 0.65 to 1.25")
 
     @classmethod
     def load(cls, path: Path):
@@ -59,12 +67,24 @@ class Spec:
                 if s.get(k):
                     s[k] = p(s[k])
             scenes.append(Scene(**s))
+        if scenes and all(s.kind == "recorded_presenter" for s in scenes):
+            d.setdefault("label", None)
         card = d.pop("end_card", {}) or {}
         for k in ("voice", "music"):
             if d.get(k):
                 d[k] = p(d[k])
         return cls(scenes=scenes, card_title=card.get("title", ""), card_sub=card.get("sub", ""),
                    card_image=p(card.get("image")), card_color=card.get("color", "0x111111"), **d)
+
+
+def require_ai_presenter(spec: Spec):
+    """Release-check preflight: prevent a recorded clip or still from counting as AI video."""
+    if not any(sc.kind == "presenter" for sc in spec.scenes):
+        raise ValueError("this script has no AI presenter scene")
+    if not has_gpu():
+        raise RuntimeError("no CUDA GPU detected; the AI presenter cannot render on this computer")
+    from .presenter import check_installation
+    check_installation(spec.engine)
 
 
 def _pad_audio(src, seconds, out, lead=0.0):
@@ -101,16 +121,37 @@ def build(spec: Spec, out_mp4: Path, work: Path | None = None) -> dict:
     out_mp4 = Path(out_mp4)
     work = mkdir(work or out_mp4.with_suffix(".work"))
     scene_vids, scene_auds, spans, t = [], [], [], 0.0
-    report = {"brand": spec.brand, "scenes": []}
+    report = {"brand": spec.brand, "scenes": [], "voice_tempo": spec.voice_tempo}
 
     for i, sc in enumerate(spec.scenes):
         # 1. voice for this line
+        if sc.kind == "recorded_presenter":
+            if not sc.video:
+                raise ValueError(f"scene {i}: recorded_presenter needs a video with original speech")
+            if sc.audio or sc.voice:
+                raise ValueError(f"scene {i}: recorded_presenter keeps its original audio")
+            from .recorded import extract_recorded_audio
+            line_wav, talk_d = extract_recorded_audio(sc.video, work / f"s{i}_recorded.wav",
+                                                       start=sc.start, seconds=sc.seconds)
+            v = work / f"s{i}.mp4"
+            visuals.video_clip(Path(sc.video), talk_d, v, start=sc.start, pad=False)
+            scene_auds.append(line_wav)
+            spans.append((sc.line, t, t + talk_d))
+            scene_vids.append(v)
+            report["scenes"].append({"kind": sc.kind, "seconds": round(talk_d, 2), "audio": "original"})
+            t += talk_d
+            continue
         if sc.audio:
             line_wav = sc.audio
         else:
             from .voice import speak
             line_wav = speak(sc.line, work / f"s{i}_voice.wav", lang=spec.lang, voice_ref=sc.voice or spec.voice,
                              exaggeration=spec.exaggeration, cfg_weight=spec.cfg_weight)
+        if spec.voice_tempo != 1.0:
+            paced = work / f"s{i}_paced.wav"
+            run(["ffmpeg", "-y", "-v", "error", "-i", line_wav, "-af", f"atempo={spec.voice_tempo}",
+                 "-ar", SR, "-ac", 1, paced])
+            line_wav = paced
         talk_d = duration(line_wav)
         lead = LEAD_IN if i == 0 else 0.0
         scene_d = lead + talk_d + GAP
@@ -149,11 +190,12 @@ def build(spec: Spec, out_mp4: Path, work: Path | None = None) -> dict:
         t += scene_d
 
     # 3. end card
-    card_v = visuals.color_card(CARD_SECONDS, work / "card.mp4", spec.card_color,
+    card_seconds = MUSIC_CARD_SECONDS if spec.music else SILENT_CARD_SECONDS
+    card_v = visuals.color_card(card_seconds, work / "card.mp4", spec.card_color,
                                 Path(spec.card_image) if spec.card_image else None)
     scene_vids.append(card_v)
-    scene_auds.append(_silence(CARD_SECONDS, work / "card.wav"))
-    card_start, total = t, t + CARD_SECONDS
+    scene_auds.append(_silence(card_seconds, work / "card.wav"))
+    card_start, total = t, t + card_seconds
 
     picture = _concat(scene_vids, work / "picture.mp4", "video")
     voice = _concat(scene_auds, work / "voice.wav", "audio")

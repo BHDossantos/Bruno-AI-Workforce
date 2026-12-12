@@ -4,6 +4,8 @@ Word timings come from faster-whisper (MIT; Whisper weights MIT) when it is inst
 model is reachable. Otherwise words are spread over each scene's speech by character length,
 which is close enough for 2-3 word caption chunks because we know each scene's exact span.
 """
+import logging
+import subprocess
 from pathlib import Path
 
 STYLE = """[Script Info]
@@ -49,13 +51,19 @@ def word_times(text: str, start: float, end: float):
 
 def whisper_words(wav: Path, lang: str):
     try:
+        from .util import configure_model_cache, has_gpu
+        configure_model_cache()
+        import numpy as np
         from faster_whisper import WhisperModel
-        from .util import has_gpu
         model = WhisperModel("small", device="cuda" if has_gpu() else "cpu",
                              compute_type="float16" if has_gpu() else "int8")
-        segs, _ = model.transcribe(str(wav), language=lang, word_timestamps=True)
+        # Pass PCM rather than a path: this avoids PyAV decoder API version mismatches.
+        pcm = subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(wav), "-vn",
+                                       "-ac", "1", "-ar", "16000", "-f", "f32le", "-"])
+        segs, _ = model.transcribe(np.frombuffer(pcm, dtype=np.float32), language=lang, word_timestamps=True)
         return [(w.word.strip(), w.start, w.end) for s in segs for w in s.words]
-    except Exception:
+    except Exception as exc:
+        logging.getLogger(__name__).warning("Actual caption timing unavailable (%s); using script timing", type(exc).__name__)
         return None
 
 

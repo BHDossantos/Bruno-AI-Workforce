@@ -19,12 +19,12 @@ def still_clip(image: Path, seconds: float, out: Path, seed: int = 0) -> Path:
     return Path(out)
 
 
-def video_clip(src: Path, seconds: float, out: Path, start: float = 0.0) -> Path:
+def video_clip(src: Path, seconds: float, out: Path, start: float = 0.0, *, pad: bool = True) -> Path:
     """Crop/scale a clip to 9:16, take `seconds` from `start` (looping if too short), drop its audio."""
     src_d = duration(src)
-    loop = ["-stream_loop", -1] if src_d - start < seconds else []
+    loop = ["-stream_loop", -1] if pad and src_d - start < seconds else []
     vf = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={FPS},format=yuv420p"
-    run(["ffmpeg", "-y", "-v", "error", *loop, "-ss", start, "-i", src, "-t", seconds, "-vf", vf,
+    run(["ffmpeg", "-y", "-v", "error", *loop, "-ss", start, "-i", src, "-map", "0:V:0", "-t", seconds, "-vf", vf,
          "-c:v", "libx264", "-preset", "veryfast", "-crf", 18, "-an", out])
     return Path(out)
 
