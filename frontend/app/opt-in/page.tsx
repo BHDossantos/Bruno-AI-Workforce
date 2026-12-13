@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { BUSINESS_PHONE } from "@/lib/business";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 const CONSENT_TEXT =
@@ -29,7 +31,7 @@ export default function OptInPage() {
       if (!res.ok) throw new Error(await res.text());
       setStatus("done");
     } catch {
-      setStatus("error"); setError("Something went wrong. Please try again or call us at 857-380-1011.");
+      setStatus("error"); setError(`Something went wrong. Please try again or call us at ${BUSINESS_PHONE}.`);
     }
   }
 
@@ -70,7 +72,7 @@ export default function OptInPage() {
             <div>
               <label className="block text-sm font-medium">Mobile phone *</label>
               <input className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" required type="tel"
-                     placeholder="(857) 380-1011"
+                     placeholder={BUSINESS_PHONE}
                      value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
             </div>
             <div>

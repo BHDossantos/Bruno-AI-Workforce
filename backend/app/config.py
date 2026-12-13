@@ -255,6 +255,8 @@ class Settings(BaseSettings):
     # The one Twilio number for texting, caller-ID, transfers and the number printed
     # on outreach. The per-channel fields below are optional overrides: blank means
     # "use business_phone". See app/phone_numbers.py and docs/phone-number.md.
+    # Default only — set BUSINESS_PHONE or Setup → Business phone number to change it.
+    # The public opt-in/Terms pages show NEXT_PUBLIC_BUSINESS_PHONE (frontend/lib/business.ts).
     business_phone: str = "+18573801011"   # (857) 380-1011, Twilio, Voice + SMS
     twilio_from_number: str = ""          # override: texting "from" (blank → business_phone)
     twilio_insurance_number: str = ""     # override: insurance texting "from"

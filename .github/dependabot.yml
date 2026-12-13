@@ -27,6 +27,12 @@ updates:
       # react and react-dom must move together, or `npm install` fails (ERESOLVE).
       react:
         patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+    ignore:
+      # TypeScript 7 breaks the frontend regression tests (they use the TS 5
+      # compiler API: "Cannot read properties of undefined (reading 'CommonJS')").
+      # Take majors by hand once the tests are ported.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: "/mobile"
     schedule:
@@ -45,6 +51,11 @@ updates:
     groups:
       docker-backend-minor-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      # Python above 3.12 breaks the Render image build (orjson / zstandard wheels
+      # fail to compile; reverted in 1817129). CI tests on 3.12, so it can't catch it.
+      - dependency-name: python
+        versions: [">=3.13"]
   - package-ecosystem: docker
     directory: "/frontend"
     schedule:
