@@ -54,6 +54,8 @@ _MIGRATIONS = [
     "ALTER TABLE follow_ups ADD COLUMN IF NOT EXISTS channel VARCHAR NOT NULL DEFAULT 'email'",
     # Real provider delivery outcome (Twilio) for texts/calls — did it actually land?
     "ALTER TABLE messages ADD COLUMN IF NOT EXISTS delivery_status VARCHAR",
+    # Which server-side consent wording a web SMS opt-in agreed to.
+    "ALTER TABLE sms_opt_ins ADD COLUMN IF NOT EXISTS consent_version VARCHAR",
     # Backfill streaming links onto an already-seeded profile — only when it still
     # holds the original Spotify-only seed, so user edits are never clobbered.
     ("UPDATE brand_profile SET music_links = "
