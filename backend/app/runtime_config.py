@@ -219,11 +219,27 @@ def apply_to_settings(db) -> None:
                 log.warning("could not apply stored config %s", field)
 
 
+def validate(field: str, value: str) -> str | None:
+    """Return a user-facing reason a value can't be saved, or None if it's fine.
+
+    The message never repeats the value itself."""
+    value = (value or "").strip()
+    if field == "openai_api_key" and value:
+        from .ai.client import OPENAI_KEY_PREFIX, looks_like_openai_key
+        if not looks_like_openai_key(value):
+            return ("That doesn't look like an OpenAI API key, so it wasn't saved. "
+                    f"OpenAI API keys start with '{OPENAI_KEY_PREFIX}' — create one at "
+                    "platform.openai.com → API keys and paste it here (not a password).")
+    return None
+
+
 def save(db, field: str, value: str) -> bool:
     """Persist one credential and apply it immediately. Returns True if accepted."""
     if field not in FIELDS:
         return False
     value = (value or "").strip()
+    if validate(field, value):
+        return False
     # Gmail App Passwords are shown as "abcd efgh ijkl mnop" — users paste them
     # WITH the spaces, which makes SMTP login fail. Strip ALL internal whitespace
     # so the 16-char password authenticates regardless of how it was copied.

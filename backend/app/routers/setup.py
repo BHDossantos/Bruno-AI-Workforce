@@ -7,7 +7,7 @@ whether each is configured, never the secret itself.
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Body, Depends
+from fastapi import APIRouter, Body, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from .. import runtime_config
@@ -81,6 +81,13 @@ def save(body: dict = Body(...), db: Session = Depends(get_db),
     replaced a hand-maintained pydantic allowlist that silently dropped any newer
     field (Resend, Plivo, …) that hadn't been mirrored into it — so a connected key
     looked saved but never persisted."""
+    # Reject the whole save (nothing persisted) if a value is clearly wrong, with a
+    # message that says why — e.g. a password pasted into the OpenAI key field.
+    for field, value in (body or {}).items():
+        if isinstance(value, str) and value.strip() != "":
+            problem = runtime_config.validate(field, value)
+            if problem:
+                raise HTTPException(status_code=400, detail=problem)
     saved = []
     # The business number goes first: saving it clears the per-channel overrides,
     # so an override typed in the SAME save still lands after it.

@@ -74,9 +74,23 @@ from .routers import (
 from .config import settings
 from .scheduler import shutdown_scheduler, start_scheduler
 from .seed import seed
+from . import log_redact
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("bruno")
+
+
+def _configured_secrets():
+    """Current values of every credential setting, so the log filter can mask them
+    even when a provider echoes one back in an error (e.g. OpenAI's 401 text)."""
+    from .runtime_config import FIELDS
+    names = [f for f, is_secret in FIELDS.items() if is_secret]
+    names += ["secret_key", "encryption_key", "admin_password", "cron_secret", "bridge_token"]
+    return [getattr(settings, n, "") or "" for n in names]
+
+
+# Mask credentials in every log line (root handler + uvicorn/apscheduler handlers).
+log_redact.install(_configured_secrets)
 
 
 def _post_boot() -> None:
