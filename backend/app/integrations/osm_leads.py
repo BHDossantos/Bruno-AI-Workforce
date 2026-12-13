@@ -8,6 +8,11 @@ $0. Set LEAD_CITIES to control the search areas.
 from __future__ import annotations
 
 import logging
+import threading
+import time
+from contextlib import contextmanager
+from contextvars import ContextVar
+from datetime import date
 
 import httpx
 
@@ -175,20 +180,135 @@ _EMAIL_TAGS = ('["email"]', '["contact:email"]')
 _SITE_TAGS = ('["website"]', '["contact:website"]')
 
 
+# ── Guard rails: time limit per job, backoff when every mirror is down, daily cap ──
+# Public Overpass mirrors can all be down (504 / timeouts) for hours. Without these,
+# each query tried every mirror for up to 30s apiece and a lead run looped over
+# dozens of areas, holding the scheduler for hours while producing nothing.
+_deadline: ContextVar[float | None] = ContextVar("osm_deadline", default=None)
+_state_lock = threading.Lock()
+_BREAKER_THRESHOLD = 2        # consecutive all-mirrors-failed queries before backing off
+_BACKOFF_START = 15 * 60      # first pause, seconds; doubles on each further failure
+_BACKOFF_MAX = 6 * 60 * 60
+_state = {"failures": 0, "open_until": 0.0, "cooldown": 0.0,
+          "day": None, "count": 0, "last_skip": None}
+
+
+def _reset_state() -> None:
+    """Forget backoff and the daily count (tests / a manual retry)."""
+    with _state_lock:
+        _state.update(failures=0, open_until=0.0, cooldown=0.0, day=None, count=0, last_skip=None)
+
+
+@contextmanager
+def time_budget(seconds: float | None):
+    """Stop Overpass sourcing (calls return no results) once ``seconds`` have passed.
+
+    Scheduled jobs wrap their run in this so lead sourcing can't hold the scheduler
+    indefinitely; anything else the job does (e.g. sending queued drafts) carries on."""
+    if not seconds or seconds <= 0:
+        yield
+        return
+    token = _deadline.set(time.monotonic() + float(seconds))
+    try:
+        yield
+    finally:
+        _deadline.reset(token)
+
+
+def _remaining() -> float | None:
+    dl = _deadline.get()
+    return None if dl is None else dl - time.monotonic()
+
+
+def _note_skip(reason: str) -> None:
+    """Log once per reason/backoff window, not once per query."""
+    with _state_lock:
+        marker = (reason, _state["open_until"], _state["day"])
+        if _state["last_skip"] == marker:
+            return
+        _state["last_skip"] = marker
+    log.info("Skipping Overpass lead sourcing: %s", reason)
+
+
+def _blocked_reason() -> str | None:
+    remaining = _remaining()
+    if remaining is not None and remaining <= 0:
+        return "this run's lead-sourcing time limit was reached"
+    with _state_lock:
+        wait = _state["open_until"] - time.monotonic()
+        if wait > 0:
+            return f"mirrors unavailable, backing off for {int(wait // 60) + 1} more min"
+        today = date.today()
+        if _state["day"] != today:
+            _state.update(day=today, count=0)
+        cap = int(getattr(settings, "osm_daily_request_cap", 0) or 0)
+        if cap > 0 and _state["count"] >= cap:
+            return f"daily cap of {cap} Overpass requests reached"
+    return None
+
+
+def _take_request() -> bool:
+    """Count one HTTP request against the daily cap; False once the cap is hit."""
+    with _state_lock:
+        today = date.today()
+        if _state["day"] != today:
+            _state.update(day=today, count=0)
+        cap = int(getattr(settings, "osm_daily_request_cap", 0) or 0)
+        if cap > 0 and _state["count"] >= cap:
+            return False
+        _state["count"] += 1
+        return True
+
+
+def _record_success() -> None:
+    with _state_lock:
+        _state.update(failures=0, cooldown=0.0, open_until=0.0)
+
+
+def _record_failure() -> None:
+    with _state_lock:
+        _state["failures"] += 1
+        if _state["failures"] < _BREAKER_THRESHOLD:
+            return
+        cooldown = min(_BACKOFF_MAX, max(_BACKOFF_START, _state["cooldown"] * 2))
+        _state.update(cooldown=cooldown, open_until=time.monotonic() + cooldown)
+    log.warning("Overpass mirrors keep failing; pausing map-based lead sourcing for %d min",
+                int(cooldown // 60))
+
+
 def _post_overpass(body: str) -> list[dict]:
-    """POST a query to Overpass, failing over across mirrors on any error/limit."""
+    """POST a query to Overpass, failing over across mirrors on any error/limit.
+
+    Returns [] without any network call while backing off, past the daily cap, or
+    past the current job's time limit (see ``time_budget``)."""
+    reason = _blocked_reason()
+    if reason:
+        _note_skip(reason)
+        return []
     last = ""
+    attempted = False
     for url in OVERPASS_MIRRORS:
+        remaining = _remaining()
+        if remaining is not None and remaining <= 1:
+            break
+        if not _take_request():
+            break
+        attempted = True
+        timeout = _TIMEOUT if remaining is None else httpx.Timeout(min(30.0, remaining), connect=5.0)
         try:
-            r = httpx.post(url, data={"data": body}, headers=_OVERPASS_HEADERS, timeout=_TIMEOUT)
+            r = httpx.post(url, data={"data": body}, headers=_OVERPASS_HEADERS, timeout=timeout)
             if r.status_code != 200:  # busy/blocked/bad → just try the next mirror
                 last = f"{url} -> HTTP {r.status_code}"
                 continue
-            return r.json().get("elements", [])
+            elements = r.json().get("elements", [])
+            _record_success()
+            return elements
         except Exception as exc:  # pragma: no cover - network guard
             last = f"{url} -> {exc}"
             continue
-    log.warning("All Overpass mirrors failed: %s", last)
+    if attempted:
+        log.warning("All Overpass mirrors failed: %s", last)
+        _record_failure()
     return []
 
 
