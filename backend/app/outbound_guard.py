@@ -12,6 +12,7 @@ from inspect import signature
 from typing import NamedTuple
 from hashlib import sha256
 import json
+import zlib
 
 from sqlalchemy import delete, select, text, update, func
 from sqlalchemy.dialects.postgresql import insert
@@ -327,22 +328,90 @@ def invoke(channel, recipient, account, operation, payload, send, *, replay_acce
                 kind="uncertain" if state == "unknown" else "held", code=state)
 
 
+# The original single global scheduler lock (one-bigint advisory key space).
+_LEGACY_SLOT = 741920316
+# Per-job and per-lane locks use the two-int advisory key space (namespace, key),
+# which can never collide with the legacy bigint key above.
+_SLOT_NAMESPACE = 741920317
+
+
+def _slot_key(name: str) -> int:
+    """Stable signed 32-bit advisory-lock key for a job/lane name."""
+    value = zlib.crc32(name.encode("utf-8"))
+    return value - (1 << 32) if value >= (1 << 31) else value
+
+
+def _release_slots(conn, keys: list[int], legacy_shared: bool) -> None:
+    try:
+        for key in reversed(keys):
+            conn.execute(text("SELECT pg_advisory_unlock(:ns, :k)"), {"ns": _SLOT_NAMESPACE, "k": key})
+        if legacy_shared:
+            conn.execute(text("SELECT pg_advisory_unlock_shared(:k)"), {"k": _LEGACY_SLOT})
+        conn.commit()
+    except Exception:
+        conn.invalidate()  # never return a locked connection to the pool
+    keys.clear()
+
+
 @contextmanager
-def scheduler_slot():
+def scheduler_slot(job: str | None = None, lanes=()):
     """Serialize scheduled work across instances on a dedicated PG connection.
+
+    ``scheduler_slot()`` (no job) takes the old single global lock exclusively.
+
+    ``scheduler_slot(job, lanes)`` lets independent jobs run side by side: it takes
+    an exclusive lock for the job itself (the same job never overlaps, on any
+    instance) plus one exclusive lock per sending lane it uses ("email", "sms",
+    "call", "social"), so jobs that could message the same people on the same
+    channel still never run at the same time. It also takes the legacy global key
+    in SHARED mode, so during a rolling deploy an instance still running the old
+    code (which takes that key exclusively) excludes every new-style job, and vice
+    versa. Locks are tried without waiting, in a fixed order; if any is busy,
+    everything already taken is released and the job is skipped, so there is no
+    deadlock and no partial hold.
 
     Not a fencing guarantee after connection loss; provider reservations are the
     second line of protection. No lease expiry can steal a still-running job.
     """
     with engine.connect() as conn:
-        acquired = conn.execute(text("SELECT pg_try_advisory_lock(741920316)")).scalar()
-        conn.commit()
+        if job is None:
+            acquired = conn.execute(text("SELECT pg_try_advisory_lock(:k)"), {"k": _LEGACY_SLOT}).scalar()
+            conn.commit()
+            try:
+                yield bool(acquired)
+            finally:
+                if acquired:
+                    try:
+                        conn.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": _LEGACY_SLOT})
+                        conn.commit()
+                    except Exception:
+                        conn.invalidate()  # never return a locked connection to the pool
+            return
+        names = [f"job:{job}"] + sorted(f"lane:{lane}" for lane in set(lanes or ()))
+        held: list[int] = []
+        legacy_shared = False
+        acquired = False
         try:
-            yield bool(acquired)
+            legacy_shared = bool(conn.execute(
+                text("SELECT pg_try_advisory_lock_shared(:k)"), {"k": _LEGACY_SLOT}).scalar())
+            if legacy_shared:
+                for name in names:
+                    key = _slot_key(name)
+                    if not conn.execute(text("SELECT pg_try_advisory_lock(:ns, :k)"),
+                                        {"ns": _SLOT_NAMESPACE, "k": key}).scalar():
+                        break
+                    held.append(key)
+                else:
+                    acquired = True
+            conn.commit()
+        except Exception:
+            _release_slots(conn, held, legacy_shared)
+            raise
+        if not acquired:
+            _release_slots(conn, held, legacy_shared)
+            legacy_shared = False
+        try:
+            yield acquired
         finally:
             if acquired:
-                try:
-                    conn.execute(text("SELECT pg_advisory_unlock(741920316)"))
-                    conn.commit()
-                except Exception:
-                    conn.invalidate()  # never return a locked connection to the pool
+                _release_slots(conn, held, legacy_shared)

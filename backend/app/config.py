@@ -239,6 +239,13 @@ class Settings(BaseSettings):
     # region's email-tagged pool is exhausted, this is how we keep finding NEW
     # leads — raise it to dig deeper (slower runs, more leads).
     osm_scrape_budget: int = 40
+    # Overpass (OpenStreetMap) guard rails. Public mirrors go down for hours; without
+    # these a lead run kept retrying every mirror and held the scheduler for hours.
+    # Max Overpass HTTP requests per day (0 = no cap).
+    osm_daily_request_cap: int = 300
+    # Max seconds a single scheduled job may spend on map-based lead sourcing; after
+    # that, sourcing stops (sending what's already queued is unaffected). 0 = no limit.
+    lead_sourcing_time_limit_seconds: int = 600
     # Location bias for job-search queries (JSearch). Blank = no location filter.
     job_location: str = "United States"
     # How many leads each lead-finder agent produces per run. Small batches keep

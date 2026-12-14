@@ -10,7 +10,9 @@ requirement for full autonomy is:
     so the scheduler isn't reaped when the service scales to zero, and
   • set OPENAI_API_KEY so the content/outreach can actually be written.
 
-Scheduled jobs share a PostgreSQL advisory lock across instances. Durable provider
+Scheduled jobs take PostgreSQL advisory locks across instances: one per job plus
+one per sending lane it uses (see _JOB_LANES), so independent jobs run side by side
+while jobs on the same channel stay serialized. Durable provider
 reservations protect supported email/auto-call paths. External cron routes and other
 providers need their own guards; this is not an exactly-once delivery guarantee.
 """
@@ -58,21 +60,83 @@ def scheduled_plan() -> tuple[dict, dict]:
     return agents, jobs
 
 
+# Which sending "lanes" each scheduled job can use. Jobs that share a lane never run
+# at the same time (on any instance), so two workers can't message the same people
+# on the same channel concurrently — the protection the old single global lock gave.
+# Jobs with no lane (health checks, bookkeeping, imports of stats) only exclude
+# themselves, so a long lead run no longer starves them. A job missing from this map
+# (e.g. one added later) gets ALL lanes: the old, fully serialized behaviour.
+_EMAIL, _SMS, _CALL, _SOCIAL = "email", "sms", "call", "social"
+_ALL_LANES = (_EMAIL, _SMS, _CALL, _SOCIAL)
+_JOB_LANES: dict[str, tuple[str, ...]] = {
+    # The daily CEO cycle runs many agents (outreach and social): fully serialized.
+    "ceo_daily": _ALL_LANES,
+    # Lead sourcing + cold email (the lead agents dispatch email only).
+    "leads": (_EMAIL,),
+    "followups": (_EMAIL,),          # email sends; SMS/calls are only queued as drafts/tasks
+    "booking_nudges": (_EMAIL,),
+    "newsletters": (_EMAIL,),
+    "referrals": (_EMAIL,),
+    # Email + text senders.
+    "auto_outreach": (_EMAIL, _SMS),     # warm contacts can be texted
+    "flush_drafts": (_EMAIL, _SMS),
+    "everquote_drafts": (_EMAIL, _SMS),  # drafting can trigger the instant first-touch send
+    "inbound_sync": (_EMAIL, _SMS),      # AI reply + warm text to repliers
+    "lead_inbox": (_EMAIL, _SMS),        # an EverQuote import sends the first touch
+    "sms_followups": (_SMS,),
+    # Calling (auto-dial can also send a text).
+    "auto_dial": (_CALL, _SMS),
+    "everquote_cadence": (_CALL, _SMS),
+    # Social publishing.
+    "platform_loops": (_SOCIAL,),
+    "publish_content": (_SOCIAL,),
+    "publish_blog": (_SOCIAL,),
+    "linkedin_founder": (_SOCIAL,),
+    "music_releases": (_SOCIAL,),
+    # No outbound to leads/customers: only exclude themselves.
+    "client_autoscale": (),
+    "lifecycle": (),
+    "outreach_digest": (),   # emails the operator only
+    "board_report": (),
+    "refresh_tokens": (),
+    "content_metrics": (),
+    "selfcheck": (),
+    "delivery_watchdog": (),
+    "auto_apply": (),
+    "billing_sweep": (),
+    "uptime_checks": (),
+}
+
+
+def _lanes_for(label: str) -> tuple[str, ...]:
+    if label.startswith("agent:"):
+        # Agents email via the dispatcher (none texts or calls directly); some post
+        # to social, so they hold both of those lanes.
+        return (_EMAIL, _SOCIAL)
+    return _JOB_LANES.get(label, _ALL_LANES)
+
+
 def _with_db(fn, label: str):
     """Run a worker with a fresh DB session, failure-isolated. Skips entirely when
-    the Emergency Stop is engaged."""
+    the Emergency Stop is engaged. Holds the job's own lock plus its sending lanes
+    (see _JOB_LANES) and caps map-based lead sourcing at
+    LEAD_SOURCING_TIME_LIMIT_SECONDS so one slow job can't hold a lane for hours."""
     db = SessionLocal()
     try:
         from . import control
         if control.is_paused_safe(db):
             log.info("Skipping %s — agents paused (emergency stop)", label)
             return None
+        from .integrations import osm_leads
         from .outbound_guard import scheduler_slot
-        with scheduler_slot() as acquired:
+        lanes = _lanes_for(label)
+        with scheduler_slot(label, lanes) as acquired:
             if not acquired:
-                log.info("Skipping %s — another scheduled worker is active", label)
+                log.info("Skipping %s — another scheduled worker is active (same job or "
+                         "lane: %s)", label, ", ".join(lanes) or "none")
                 return None
-            return fn(db)
+            with osm_leads.time_budget(settings.lead_sourcing_time_limit_seconds):
+                return fn(db)
     except Exception:  # pragma: no cover - defensive; one job must never break others
         log.exception("Scheduled job %s failed", label)
     finally:
