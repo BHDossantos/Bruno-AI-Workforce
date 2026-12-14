@@ -14,6 +14,9 @@ ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 # merge actually reached the site). Defaults to "dev" for local builds.
 ARG NEXT_PUBLIC_BUILD_SHA=dev
 ENV NEXT_PUBLIC_BUILD_SHA=$NEXT_PUBLIC_BUILD_SHA
+# Business phone shown on the public opt-in and Terms pages (see lib/business.ts).
+ARG NEXT_PUBLIC_BUSINESS_PHONE=857-380-1011
+ENV NEXT_PUBLIC_BUSINESS_PHONE=$NEXT_PUBLIC_BUSINESS_PHONE
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
