@@ -239,6 +239,13 @@ class Settings(BaseSettings):
     # region's email-tagged pool is exhausted, this is how we keep finding NEW
     # leads — raise it to dig deeper (slower runs, more leads).
     osm_scrape_budget: int = 40
+    # Overpass (OpenStreetMap) guard rails. Public mirrors go down for hours; without
+    # these a lead run kept retrying every mirror and held the scheduler for hours.
+    # Max Overpass HTTP requests per day (0 = no cap).
+    osm_daily_request_cap: int = 300
+    # Max seconds a single scheduled job may spend on map-based lead sourcing; after
+    # that, sourcing stops (sending what's already queued is unaffected). 0 = no limit.
+    lead_sourcing_time_limit_seconds: int = 600
     # Location bias for job-search queries (JSearch). Blank = no location filter.
     job_location: str = "United States"
     # How many leads each lead-finder agent produces per run. Small batches keep
@@ -255,6 +262,8 @@ class Settings(BaseSettings):
     # The one Twilio number for texting, caller-ID, transfers and the number printed
     # on outreach. The per-channel fields below are optional overrides: blank means
     # "use business_phone". See app/phone_numbers.py and docs/phone-number.md.
+    # Default only — set BUSINESS_PHONE or Setup → Business phone number to change it.
+    # The public opt-in/Terms pages show NEXT_PUBLIC_BUSINESS_PHONE (frontend/lib/business.ts).
     business_phone: str = "+18573801011"   # (857) 380-1011, Twilio, Voice + SMS
     twilio_from_number: str = ""          # override: texting "from" (blank → business_phone)
     twilio_insurance_number: str = ""     # override: insurance texting "from"

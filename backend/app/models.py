@@ -1196,6 +1196,9 @@ class SmsOptIn(Base):
     message: Mapped[str | None] = mapped_column(Text)
     consent: Mapped[bool] = mapped_column(Boolean, default=True)
     consent_text: Mapped[str | None] = mapped_column(Text)  # the exact wording they agreed to
+    # Server-side id of the consent wording shown on the form (web opt-ins); the
+    # stored consent_text is the server's copy of that version, not browser input.
+    consent_version: Mapped[str | None] = mapped_column(String)
     source: Mapped[str] = mapped_column(String, default="web_opt_in_form")
     ip: Mapped[str | None] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -16,8 +16,20 @@ import json
 import logging
 
 from ..config import settings
+from ..log_redact import describe_error
 
 log = logging.getLogger("bruno.ai")
+
+# Every OpenAI secret API key starts with "sk-" (sk-proj-…, sk-svcacct-…, legacy
+# sk-…). Anything else is a mis-paste (often a password), and sending it to OpenAI
+# both fails with 401 and gets it echoed back in the error text.
+OPENAI_KEY_PREFIX = "sk-"
+
+
+def looks_like_openai_key(value: str | None) -> bool:
+    value = (value or "").strip()
+    return value.startswith(OPENAI_KEY_PREFIX) and len(value) > len(OPENAI_KEY_PREFIX) + 8 \
+        and not any(ch.isspace() for ch in value)
 
 try:  # OpenAI is optional at import time so the app boots without it.
     from openai import OpenAI as _OpenAI
@@ -38,6 +50,13 @@ def _get_client():
     key = (settings.openai_api_key or "").strip()
     if key != _client_key:
         _client_key = key
+        if key and not looks_like_openai_key(key):
+            # Don't send a non-key value (e.g. a pasted password) to OpenAI at all.
+            log.warning("The saved OpenAI key is not an OpenAI API key (it must start "
+                        "with '%s'); AI is off until a real key is saved in Setup.",
+                        OPENAI_KEY_PREFIX)
+            _client = None
+            return _client
         try:
             _client = _OpenAI(api_key=key) if (key and _OpenAI is not None) else None
         except Exception:  # pragma: no cover - construction guard
@@ -65,8 +84,8 @@ def complete(prompt: str, *, system: str = "You are a helpful assistant.", tempe
         )
         return resp.choices[0].message.content or ""
     except Exception as exc:  # pragma: no cover - network guard
-        log.warning("OpenAI completion failed: %s", exc)
-        return f"[error generating content: {exc}]"
+        log.warning("OpenAI completion failed: %s", describe_error(exc))
+        return f"[error generating content: {describe_error(exc)}]"
 
 
 def complete_json(prompt: str, *, system: str = "You output only valid JSON.") -> dict | list:
@@ -86,7 +105,7 @@ def complete_json(prompt: str, *, system: str = "You output only valid JSON.") -
         )
         return json.loads(resp.choices[0].message.content or "{}")
     except Exception as exc:  # pragma: no cover - network guard
-        log.warning("OpenAI JSON completion failed: %s", exc)
+        log.warning("OpenAI JSON completion failed: %s", describe_error(exc))
         return {}
 
 
@@ -102,7 +121,7 @@ def transcribe(audio: bytes, filename: str = "call.mp3") -> str | None:
         resp = client.audio.transcriptions.create(model="whisper-1", file=buf)
         return getattr(resp, "text", None) or None
     except Exception as exc:  # pragma: no cover - network guard
-        log.warning("OpenAI transcription failed: %s", exc)
+        log.warning("OpenAI transcription failed: %s", describe_error(exc))
         return None
 
 
@@ -120,7 +139,7 @@ def embed(text: str) -> list[float] | None:
             model=settings.embedding_model, input=text[:8000])
         return resp.data[0].embedding
     except Exception as exc:  # pragma: no cover - network guard
-        log.warning("OpenAI embedding failed: %s", exc)
+        log.warning("OpenAI embedding failed: %s", describe_error(exc))
         return None
 
 
@@ -145,7 +164,7 @@ def speech(text: str, *, voice: str | None = None, instructions: str | None = No
         resp = client.audio.speech.create(**kwargs)
         return resp.read() if hasattr(resp, "read") else getattr(resp, "content", None)
     except Exception as exc:  # pragma: no cover - network guard
-        log.warning("OpenAI TTS failed: %s", exc)
+        log.warning("OpenAI TTS failed: %s", describe_error(exc))
         return None
 
 
@@ -171,5 +190,5 @@ def generate_image(prompt: str, *, size: str = "1024x1024") -> bytes | None:
             return r.content if r.status_code == 200 else None
         return None
     except Exception as exc:  # pragma: no cover - network guard
-        log.warning("OpenAI image generation failed: %s", exc)
+        log.warning("OpenAI image generation failed: %s", describe_error(exc))
         return None

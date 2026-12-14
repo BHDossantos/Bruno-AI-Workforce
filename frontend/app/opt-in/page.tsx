@@ -2,12 +2,18 @@
 
 import { useState } from "react";
 
+import { BUSINESS_PHONE } from "@/lib/business";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 const CONSENT_TEXT =
   "I agree to receive account and customer-care text messages from Thrust Insurance at the number I provided. " +
   "Message frequency varies. Message and data rates may apply. Reply STOP to opt out, HELP for help. " +
   "Consent is not a condition of any purchase.";
+// The server records its own copy of this wording by version id (backend
+// app/routers/opt_in.py CONSENT_WORDING). Changing the text above needs a new
+// version there and here.
+const CONSENT_VERSION = "thrust-customer-care-v1";
 
 export default function OptInPage() {
   const [form, setForm] = useState({ name: "", phone: "", email: "", message: "", company_website: "" });
@@ -24,12 +30,12 @@ export default function OptInPage() {
       const res = await fetch(`${API_URL}/opt-in`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, consent, consent_text: CONSENT_TEXT }),
+        body: JSON.stringify({ ...form, consent, consent_text: CONSENT_TEXT, consent_version: CONSENT_VERSION }),
       });
       if (!res.ok) throw new Error(await res.text());
       setStatus("done");
     } catch {
-      setStatus("error"); setError("Something went wrong. Please try again or call us at 857-380-1011.");
+      setStatus("error"); setError(`Something went wrong. Please try again or call us at ${BUSINESS_PHONE}.`);
     }
   }
 
@@ -70,7 +76,7 @@ export default function OptInPage() {
             <div>
               <label className="block text-sm font-medium">Mobile phone *</label>
               <input className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" required type="tel"
-                     placeholder="(857) 380-1011"
+                     placeholder={BUSINESS_PHONE}
                      value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
             </div>
             <div>

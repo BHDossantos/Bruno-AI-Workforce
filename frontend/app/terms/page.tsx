@@ -1,3 +1,5 @@
+import { BUSINESS_PHONE } from "@/lib/business";
+
 export const metadata = {
   title: "Terms of Service — Bruno AI Workforce",
   description: "Terms of Service for the Bruno AI Workforce platform.",
@@ -112,7 +114,7 @@ export default function TermsPage() {
             <li>
               <strong>Opt out / help:</strong> reply <strong>STOP</strong> at any
               time to stop messages; reply <strong>HELP</strong> for help, or
-              contact us at the email below or 857-380-1011.
+              contact us at the email below or {BUSINESS_PHONE}.
             </li>
             <li>
               <strong>Privacy:</strong> we do not sell or share your SMS opt-in data

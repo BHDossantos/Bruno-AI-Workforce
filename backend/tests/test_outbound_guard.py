@@ -122,6 +122,39 @@ def test_scheduler_slots_exclude_and_release():
             raise RuntimeError("job failed")
     with guard.scheduler_slot() as acquired: assert acquired
 
+def test_per_job_slots_let_independent_jobs_run():
+    with guard.scheduler_slot("uptime_checks") as health, \
+            guard.scheduler_slot("inbound_sync", ["email", "sms"]) as inbound:
+        assert health and inbound
+        with guard.scheduler_slot("uptime_checks") as again: assert not again
+        with guard.scheduler_slot("flush_drafts", ["email", "sms"]) as same_lane: assert not same_lane
+        with guard.scheduler_slot("lifecycle") as unrelated: assert unrelated
+        with guard.scheduler_slot("auto_dial", ["call"]) as other_lane: assert other_lane
+    with guard.scheduler_slot("flush_drafts", ["email", "sms"]) as freed: assert freed
+
+def test_busy_lane_releases_partial_locks():
+    with guard.scheduler_slot("sms_followups", ["sms"]) as sms:
+        assert sms
+        # Takes job + "call" first, then finds "sms" busy: must let go of both.
+        with guard.scheduler_slot("auto_dial", ["call", "sms"]) as blocked: assert not blocked
+        with guard.scheduler_slot("auto_dial") as job_free: assert job_free
+        with guard.scheduler_slot("everquote_cadence", ["call"]) as call_free: assert call_free
+
+def test_legacy_global_slot_and_new_slots_exclude_each_other():
+    # Rolling deploy: an instance on the old code takes the global key exclusively.
+    with guard.scheduler_slot() as legacy:
+        assert legacy
+        with guard.scheduler_slot("uptime_checks") as new: assert not new
+    with guard.scheduler_slot("uptime_checks") as new:
+        assert new
+        with guard.scheduler_slot("lifecycle") as other_new: assert other_new
+        with guard.scheduler_slot() as legacy: assert not legacy
+    with pytest.raises(RuntimeError):
+        with guard.scheduler_slot("lifecycle") as acquired:
+            assert acquired
+            raise RuntimeError("job failed")
+    with guard.scheduler_slot() as legacy: assert legacy
+
 def test_independent_recipients_can_progress():
     recipients = [identity()[0] for _ in range(8)]
     with ThreadPoolExecutor(8) as pool:
