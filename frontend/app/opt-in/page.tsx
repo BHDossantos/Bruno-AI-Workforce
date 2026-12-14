@@ -19,20 +19,26 @@ export default function OptInPage() {
   const [form, setForm] = useState({ name: "", phone: "", email: "", message: "", company_website: "" });
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const [optedIn, setOptedIn] = useState(false);
   const [error, setError] = useState("");
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.name.trim() || !form.phone.trim()) { setError("Please enter your name and phone number."); return; }
-    if (!consent) { setError("Please check the consent box to receive text messages."); return; }
+    // Texting consent is optional: the request goes through whether or not the box is ticked.
     setStatus("sending"); setError("");
     try {
       const res = await fetch(`${API_URL}/opt-in`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, consent, consent_text: CONSENT_TEXT, consent_version: CONSENT_VERSION }),
+        body: JSON.stringify({
+          ...form,
+          consent,
+          ...(consent ? { consent_text: CONSENT_TEXT, consent_version: CONSENT_VERSION } : {}),
+        }),
       });
       if (!res.ok) throw new Error(await res.text());
+      setOptedIn(consent);
       setStatus("done");
     } catch {
       setStatus("error"); setError(`Something went wrong. Please try again or call us at ${BUSINESS_PHONE}.`);
@@ -50,21 +56,30 @@ export default function OptInPage() {
 
       {status === "done" ? (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
-          <h1 className="text-xl font-semibold text-emerald-800">You&apos;re all set ✅</h1>
-          <p className="mt-2 text-sm text-emerald-900">
-            Thanks — you&apos;ve opted in to text messages from Thrust Insurance. We&apos;ll reach out shortly.
-            You can reply <strong>STOP</strong> at any time to opt out, or <strong>HELP</strong> for help.
-          </p>
+          <h1 className="text-xl font-semibold text-emerald-800">Thanks, we got your request ✅</h1>
+          {optedIn ? (
+            <p className="mt-2 text-sm text-emerald-900">
+              You&apos;ve opted in to text messages from Thrust Insurance. We&apos;ll reach out shortly.
+              You can reply <strong>STOP</strong> at any time to opt out, or <strong>HELP</strong> for help.
+            </p>
+          ) : (
+            <p className="mt-2 text-sm text-emerald-900">
+              We&apos;ll follow up by phone call or email. You did not opt in to text messages, so we won&apos;t text you.
+            </p>
+          )}
         </div>
       ) : (
         <>
-          <h1 className="text-2xl font-bold">Get a quote &amp; text updates</h1>
+          <h1 className="text-2xl font-bold">Request a quote</h1>
           <p className="mt-2 text-sm text-gray-600">
-            Enter your name and mobile number below and check the box to opt in. By opting in you agree to
-            receive <strong>account and customer-care text messages</strong> from Thrust Insurance — things
-            like policy and account updates, appointment and callback scheduling, billing and claims
-            assistance, information needed to service or complete a quote you requested, and replies to your
-            questions. This form is the only way we collect your consent to text you.
+            Tell us how to reach you and we&apos;ll follow up about your quote by phone or email.
+          </p>
+          <p className="mt-2 text-sm text-gray-600">
+            <strong>Text messages are optional.</strong> You can request a quote without agreeing to texts.
+            If you&apos;d also like texts, tick the separate box below to receive{" "}
+            <strong>account and customer-care text messages</strong> from Thrust Insurance: things like policy
+            and account updates, appointment and callback scheduling, billing and claims assistance, information
+            needed to service or complete a quote you requested, and replies to your questions.
           </p>
 
           <form onSubmit={submit} className="mt-6 space-y-4">
@@ -94,24 +109,31 @@ export default function OptInPage() {
             <input type="text" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true"
                    value={form.company_website} onChange={(e) => setForm({ ...form, company_website: e.target.value })} />
 
-            <label className="flex items-start gap-3 rounded-lg bg-gray-50 p-3 text-sm">
-              <input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-              <span>{CONSENT_TEXT}</span>
-            </label>
+            <fieldset className="rounded-lg bg-gray-50 p-3 text-sm">
+              <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                Text messages (optional)
+              </legend>
+              {/* Unticked by default and never required: leaving it blank still submits the request. */}
+              <label className="flex items-start gap-3">
+                <input type="checkbox" name="sms_consent" className="mt-1" checked={consent}
+                       onChange={(e) => setConsent(e.target.checked)} />
+                <span>{CONSENT_TEXT}</span>
+              </label>
+            </fieldset>
 
             {error && <p className="text-sm text-red-600">{error}</p>}
 
             <button type="submit" disabled={status === "sending"}
                     className="w-full rounded-lg bg-[#6d28d9] px-4 py-2.5 font-semibold text-white disabled:opacity-60">
-              {status === "sending" ? "Submitting…" : "Opt in & get started"}
+              {status === "sending" ? "Submitting…" : "Request my quote"}
             </button>
 
             <p className="text-xs text-gray-500">
-              By submitting you agree to our{" "}
+              Agreeing to texts is not required to request a quote or use our services. See our{" "}
               <a className="text-[#6d28d9] underline" href="/privacy">Privacy Policy</a> and{" "}
               <a className="text-[#6d28d9] underline" href="/terms">Terms of Service</a>. We do not sell or share
-              your SMS opt-in data or personal information with third parties for marketing purposes. Msg &amp; data
-              rates may apply; message frequency varies; reply STOP to opt out, HELP for help.
+              your SMS opt-in data or personal information with third parties for marketing purposes. If you opt in
+              to texts: Msg &amp; data rates may apply; message frequency varies; reply STOP to opt out, HELP for help.
             </p>
           </form>
         </>

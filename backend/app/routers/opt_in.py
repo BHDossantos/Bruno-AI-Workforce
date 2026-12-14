@@ -1,10 +1,12 @@
-"""Public SMS opt-in — the consent capture carriers require for A2P 10DLC.
+"""Public quote request with OPTIONAL SMS consent — A2P 10DLC consent capture.
 
-A single public (no-auth) endpoint behind the website opt-in form. It records a
-proof-of-consent row (who, number, the server's copy of the wording they agreed to
-and its version id, time, IP)
-and also drops the person into the CRM as a hand-added contact so the owner can
-follow up. It NEVER triggers an automated text or call — outreach only happens
+A single public (no-auth) endpoint behind the website quote / opt-in form. Texting
+consent is optional (carriers reject forms where SMS consent is required to submit,
+Twilio error 30923): the request goes through either way. Only when the visitor
+ticks the separate, unticked SMS box does it record a proof-of-consent row (who,
+number, the server's copy of the wording they agreed to and its version id, time,
+IP). Every request also drops the person into the CRM as a hand-added contact so
+the owner can follow up; the contact is marked opted_in only if they ticked the box. It NEVER triggers an automated text or call — outreach only happens
 when a human acts on the contact. Deliberately minimal and self-contained.
 """
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -45,40 +47,46 @@ class OptInIn(BaseModel):
 
 @router.post("/opt-in")
 def submit_opt_in(body: OptInIn, request: Request, db: Session = Depends(get_db)):
-    """Record a direct SMS consent from the public opt-in form."""
+    """Record a public quote request; record SMS consent only if the box was ticked."""
     if body.company_website:  # honeypot tripped — silently accept, store nothing
         return {"ok": True}
-    if not body.consent:
-        raise HTTPException(400, "Consent is required to receive text messages.")
     name = body.name.strip()
     phone = body.phone.strip()
     if not name or not phone:
         raise HTTPException(400, "Name and phone are required.")
-    # A form cached from before versioning sends no version; it showed the current
-    # wording. An unknown version means the page is out of step with the server, so
-    # don't record consent to wording we can't vouch for.
-    version = body.consent_version or CURRENT_CONSENT_VERSION
-    if version not in CONSENT_WORDING:
-        raise HTTPException(400, "This form is out of date. Please reload the page and try again.")
-    # The real client IP: the backend runs uvicorn with --proxy-headers behind
-    # Render's proxy, so this is the visitor's address, not the proxy's.
-    ip = (request.client.host if request.client else None)
-    row = SmsOptIn(
-        name=name, phone=phone,
-        email=(body.email or "").strip() or None,
-        message=(body.message or "").strip() or None,
-        consent=True,
-        consent_text=CONSENT_WORDING[version],
-        consent_version=version,
-        source="web_opt_in_form", ip=ip)
-    db.add(row)
-    # Also surface them in the CRM as a hand-added contact (no auto-outreach).
+    email = (body.email or "").strip() or None
+    message = (body.message or "").strip() or None
+    if body.consent:
+        # A form cached from before versioning sends no version; it showed the current
+        # wording. An unknown version means the page is out of step with the server, so
+        # don't record consent to wording we can't vouch for.
+        version = body.consent_version or CURRENT_CONSENT_VERSION
+        if version not in CONSENT_WORDING:
+            raise HTTPException(400, "This form is out of date. Please reload the page and try again.")
+        # The real client IP: the backend runs uvicorn with --proxy-headers behind
+        # Render's proxy, so this is the visitor's address, not the proxy's.
+        ip = (request.client.host if request.client else None)
+        db.add(SmsOptIn(
+            name=name, phone=phone, email=email, message=message,
+            consent=True,
+            consent_text=CONSENT_WORDING[version],
+            consent_version=version,
+            source="web_opt_in_form", ip=ip))
+    # Also surface them in the CRM as a hand-added contact (no auto-outreach). The
+    # request itself is kept here, so it is visible whether or not they opted in.
+    notes = ("Opted in to texts via the public form." if body.consent
+             else "Requested contact via the public form. Did NOT opt in to texts: call or email only.")
+    if message:
+        notes += f" Request: {message}"
     try:
-        db.add(ManualContact(name=name, phone=phone,
-                             email=(body.email or "").strip() or None,
-                             kind="lead", status="opted_in",
-                             notes="Opted in via public SMS consent form."))
-    except Exception:  # contact mirror is best-effort; the consent record is what matters
+        db.add(ManualContact(name=name, phone=phone, email=email,
+                             kind="lead", status="opted_in" if body.consent else "new",
+                             notes=notes))
+    except Exception:  # contact mirror is best-effort
         pass
     db.commit()
-    return {"ok": True, "message": "Thanks — you're on the list. We'll be in touch by text or call."}
+    if not body.consent:
+        return {"ok": True, "sms_consent": False,
+                "message": "Thanks, we got your request. We'll call or email you; we won't text you."}
+    return {"ok": True, "sms_consent": True,
+            "message": "Thanks, we got your request. We'll be in touch by text or call."}
