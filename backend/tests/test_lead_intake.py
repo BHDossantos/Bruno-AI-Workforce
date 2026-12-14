@@ -153,3 +153,47 @@ def test_release_is_admin_only_and_listing_needs_login(client, auth_headers):
     assert client.post("/intake/leads/release", json={"business": "lovera"},
                        headers=auth_headers).json()["released"] == 0
     assert os.environ["ADMIN_EMAIL"]
+
+
+@requires_db
+def test_duplicate_check_stays_within_the_business(client, monkeypatch):
+    from app import lead_intake
+    from app.database import SessionLocal
+    from app.lead_intake_models import LeadIntake
+    from app.models import Lead
+
+    db = SessionLocal()
+    try:
+        monkeypatch.setattr(db, "commit", db.flush)
+        email = f"synthetic-{uuid4()}@example.test"
+        db.add(Lead(segment="commercial", email=email, status="Sent"))   # an insurance lead
+        db.flush()
+        lead_intake.stage(db, [_lead(business="bnb", email=email), _lead(business="insurance", email=email)])
+        statuses = {r.business: r.status for r in db.query(LeadIntake).filter(LeadIntake.email == email)}
+        assert statuses == {"bnb": "staged", "insurance": "duplicate"}
+    finally:
+        db.rollback()
+        db.close()
+
+
+@requires_db
+def test_rows_a_pipeline_cannot_take_stay_staged(client, monkeypatch):
+    from app import lead_intake
+    from app.database import SessionLocal
+    from app.lead_intake_models import LeadIntake
+
+    db = SessionLocal()
+    try:
+        monkeypatch.setattr(db, "commit", db.flush)
+        tag = uuid4().hex[:8]
+        lead_intake.stage(db, [
+            _lead(business="bnb", email=None, phone="(202) 555-0177", company=f"PhoneOnly {tag}"),
+            _lead(business="insurance", email=None, phone=None, company=f"NameOnly {tag}"),
+        ])
+        lead_intake.release(db, "bnb", include_phone=True)
+        lead_intake.release(db, "insurance", include_phone=True)
+        rows = db.query(LeadIntake).filter(LeadIntake.company.like(f"%{tag}")).all()
+        assert sorted(r.status for r in rows) == ["staged", "staged"]
+    finally:
+        db.rollback()
+        db.close()

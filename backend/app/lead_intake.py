@@ -73,17 +73,24 @@ def dedupe_key(email: str | None, phone: str | None, company: str | None, name: 
 
 
 def _in_crm(db: Session, business: str, email: str | None, phone: str | None) -> bool:
-    """Already a lead/restaurant prospect in the CRM (by email, or exact phone key)."""
+    """Already a prospect of THIS business family in the CRM: insurance leads are
+    every non-consulting lead, B&B leads are consulting leads, SavoryMind leads are
+    restaurant prospects (same split as the importers). Businesses with no CRM
+    pipeline yet never count as duplicates."""
+    if business == "savorymind":
+        return bool(email and db.query(Restaurant.id).filter(
+            Restaurant.kind == "prospect", func.lower(Restaurant.email) == email).first())
+    if business not in ("insurance", "bnb"):
+        return False
+    consulting = business == "bnb"
     if email:
-        if business == "savorymind":
-            if db.query(Restaurant.id).filter(func.lower(Restaurant.email) == email).first():
-                return True
-        elif db.query(Lead.id).filter(func.lower(func.trim(Lead.email)) == email).first():
+        q = db.query(Lead.id).filter(func.lower(func.trim(Lead.email)) == email)
+        q = q.filter(Lead.segment == "consulting") if consulting else q.filter(Lead.segment != "consulting")
+        if q.first():
             return True
-    key = import_phone_key(phone)
-    if key and business != "savorymind":
-        if importer._existing_lead_by_phone(db, phone) is not None:
-            return True
+    if not consulting and import_phone_key(phone):
+        # Exact phone identity, insurance family only (see importer).
+        return importer._existing_lead_by_phone(db, phone) is not None
     return False
 
 
@@ -204,9 +211,15 @@ def release(db: Session, business: str, *, ids: list | None = None, limit: int =
     if not include_phone:
         q = q.filter(LeadIntake.email.isnot(None))
     items = q.order_by(LeadIntake.created_at.asc()).limit(max(0, min(limit, MAX_BATCH))).all()
-    # Re-check suppression at the moment of release (an opt-out may have landed since).
+    # Re-check suppression at the moment of release (an opt-out may have landed since),
+    # and only hand over rows the pipeline can take: B&B and SavoryMind need an email;
+    # insurance needs an email, or a phone when phones are included. Anything else
+    # stays staged instead of being marked released with no CRM record.
     ready = []
     for item in items:
+        reachable = bool(item.email) or (path == "leads" and include_phone and bool(item.phone))
+        if not reachable:
+            continue
         if compliance.is_dnc(db, phone=item.phone, email=item.email):
             item.status, item.status_reason, item.do_not_contact = "suppressed", "do-not-contact", True
             continue
