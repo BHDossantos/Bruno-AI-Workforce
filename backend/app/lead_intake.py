@@ -40,6 +40,10 @@ RELEASE_PATH = {
 BUSINESSES = tuple(RELEASE_PATH)
 SOURCE_TYPES = ("public_business", "opted_in")
 MAX_BATCH = 500
+# Released leads get the first email, then two follow-ups: a useful note a week
+# later (step 1) and a warm close-the-loop at two weeks (step 7, the "breakup"
+# touch). Follow-ups stop on any reply, opt-out, bounce or Do-Not-Contact match.
+INTAKE_FOLLOW_UPS = {1: 7, 7: 14}
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _OPT_OUT_RE = re.compile(
@@ -210,11 +214,12 @@ def release(db: Session, business: str, *, ids: list | None = None, limit: int =
     rows = [_as_row(i, include_phone) for i in ready]
     if path == "leads":
         result = importer.process_leads_csv(db, rows, default_category="Commercial",
-                                            default_segment="commercial")
+                                            default_segment="commercial",
+                                            followup_offsets=INTAKE_FOLLOW_UPS)
     elif path == "bnb":
-        result = importer.process_bnb_csv(db, rows)
+        result = importer.process_bnb_csv(db, rows, followup_offsets=INTAKE_FOLLOW_UPS)
     else:
-        result = importer.process_restaurants_csv(db, rows)
+        result = importer.process_restaurants_csv(db, rows, followup_offsets=INTAKE_FOLLOW_UPS)
     now = datetime.now(timezone.utc)
     for item in ready:
         item.status, item.status_reason, item.released_at = "released", f"sent to {path}", now

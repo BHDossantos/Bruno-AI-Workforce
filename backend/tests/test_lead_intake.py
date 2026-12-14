@@ -129,6 +129,12 @@ def test_release_hands_email_leads_to_pipeline_without_phones(client, monkeypatc
         assert out["released"] >= 1 and out["pipeline"] == "leads"
         lead = db.query(Lead).filter(Lead.email == email).one()
         assert lead.phone is None          # phones stay out of the auto-dial list
+        from datetime import date, timedelta
+        from app.models import FollowUp
+        fus = db.query(FollowUp).filter(FollowUp.entity_id == lead.id).order_by(FollowUp.due_date).all()
+        today = date.today()
+        assert [(f.step, f.due_date) for f in fus] == [(1, today + timedelta(days=7)),
+                                                       (7, today + timedelta(days=14))]
         assert lead.status == "New"
         assert db.query(LeadIntake).filter(LeadIntake.email == email).one().status == "released"
         phone_only = db.query(LeadIntake).filter(LeadIntake.company == "Phone Only").one()

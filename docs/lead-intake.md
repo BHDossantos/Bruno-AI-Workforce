@@ -30,10 +30,14 @@ Google Sheets ──(Apps Script, 07:00 Rome)──▶ POST /intake/leads ──
 
 ## Releasing leads into outreach
 
+In the app: **Lead Inbox** (sidebar, next to Import Options) shows the counts per business and a "Release next 50" button.
+
 `POST /intake/leads/release` (admin only) with `{"business": "insurance" | "bnb" |
 "savorymind", "limit": 50}` hands staged leads to the existing pipelines,
 where the normal daily send cap, warmup, real-email guard and compliance gate
-apply. Released leads start the existing follow-up cadence (`FOLLOW_UP_OFFSETS`).
+apply. Released leads get the first email, then follow-ups at day 7 and day 14
+(`INTAKE_FOLLOW_UPS`, not the default 7-touch cadence); they stop on any reply,
+opt-out, bounce or Do-Not-Contact match.
 
 - Phones are **not** copied over unless `include_phone: true`, because every
   lead with a phone joins the auto-dial list when Automatic calls is on.
