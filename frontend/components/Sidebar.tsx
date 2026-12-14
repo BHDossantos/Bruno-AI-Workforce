@@ -43,6 +43,7 @@ const GROUPS: NavGroup[] = [
       { href: "/quote-intake", label: "Quote Intake", icon: "📝" },
       { href: "/dot-review", label: "DOT Research", icon: "📋" },
       { href: "/import", label: "Import Options", icon: "📥" },
+      { href: "/lead-inbox", label: "Lead Inbox", icon: "📬" },
     ],
   },
   {
