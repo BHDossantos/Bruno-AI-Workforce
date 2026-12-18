@@ -2,19 +2,23 @@ name: Mobile validation
 on:
   pull_request:
     paths: ['mobile/**', '.github/workflows/mobile-validation.yml']
+  push:
+    branches: [main]
+    paths: ['mobile/**', '.github/workflows/mobile-validation.yml']
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  CI: 'true'
+  EXPO_NO_TELEMETRY: '1'
+defaults:
+  run:
+    working-directory: mobile
 jobs:
   validate:
+    name: Typecheck and export both mobile bundles
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      EXPO_NO_TELEMETRY: 1
-      EXPO_OFFLINE: 1
-    defaults:
-      run:
-        working-directory: mobile
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -24,5 +28,96 @@ jobs:
           cache-dependency-path: mobile/package-lock.json
       - run: npm ci
       - run: npm run typecheck
-      - run: npx expo export --platform ios --output-dir dist/ios
-      - run: npx expo export --platform android --output-dir dist/android
+      - run: npx --no-install expo export --platform ios --platform android --output-dir dist
+
+  android:
+    name: Android QA APK
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci
+      - run: npx --no-install expo prebuild --platform android --no-install
+      - name: Build standalone APK
+        working-directory: mobile/android
+        run: ./gradlew --no-daemon :app:assembleRelease
+      - name: Verify package and use runner-local QA signing if needed
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK missing}}"
+          apksigner="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$apksigner"
+          apk_dir=android/app/build/outputs/apk/release
+          mkdir -p artifacts
+          if test -f "$apk_dir/app-release.apk"; then
+            cp "$apk_dir/app-release.apk" artifacts/workforce-android-qa.apk
+          else
+            test -f "$apk_dir/app-release-unsigned.apk"
+            "${apksigner%/*}/zipalign" -f -P 16 4 "$apk_dir/app-release-unsigned.apk" artifacts/workforce-aligned.apk
+            keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/workforce-qa.keystore" \
+              -storepass android -keypass android -alias qa -dname "CN=CI QA Only" \
+              -keyalg RSA -keysize 2048 -validity 30
+            "$apksigner" sign --ks "$RUNNER_TEMP/workforce-qa.keystore" --ks-key-alias qa \
+              --ks-pass pass:android --key-pass pass:android \
+              --out artifacts/workforce-android-qa.apk artifacts/workforce-aligned.apk
+          fi
+          "$apksigner" verify artifacts/workforce-android-qa.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: workforce-android-qa
+          path: mobile/artifacts/workforce-android-qa.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  ios:
+    name: iOS Simulator QA app
+    needs: validate
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx --no-install expo prebuild --platform ios --no-install
+      - name: Build for Apple Silicon simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd ios
+          pod install
+          shopt -s nullglob
+          projects=( *.xcodeproj )
+          test "${#projects[@]}" -eq 1
+          scheme="${projects[0]%.xcodeproj}"
+          test -d "$scheme.xcworkspace"
+          xcodebuild -workspace "$scheme.xcworkspace" -scheme "$scheme" \
+            -configuration Release -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/workforce-derived" \
+            CODE_SIGNING_ALLOWED=NO build
+          apps=( "$RUNNER_TEMP/workforce-derived"/Build/Products/Release-iphonesimulator/*.app )
+          test "${#apps[@]}" -eq 1
+          test -f "${apps[0]}/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "${apps[0]}/Info.plist")" = com.bnbglobal.aiworkforce
+          mkdir -p ../artifacts
+          ditto -c -k --keepParent "${apps[0]}" ../artifacts/workforce-ios-simulator.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: workforce-ios-simulator
+          path: mobile/artifacts/workforce-ios-simulator.zip
+          if-no-files-found: error
+          retention-days: 7
