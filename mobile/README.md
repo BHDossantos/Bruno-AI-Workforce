@@ -21,7 +21,7 @@ Do not add a live toggle based only on the offline guide.
 
 ## Reproducible local validation
 
-Use Node 22 or newer:
+Use Node 22.13+ (Expo SDK 58's supported Node 22 baseline):
 
 ```sh
 cd mobile
@@ -30,10 +30,7 @@ npm run typecheck
 EXPO_OFFLINE=1 npx expo export --platform ios --platform android --output-dir dist
 ```
 
-The PR workflow runs typechecking and both JavaScript bundle exports. Bundle export
-is not a native Xcode/Gradle build, device test, signed release, or store approval.
-The lockfile records the prototype's Expo SDK 54 dependencies. Review SDK currency,
-security updates, platform target requirements and compatibility before release.
+The mobile workflow runs typechecking and both JavaScript bundle exports, then builds a standalone Android QA APK and an iOS Simulator application. It runs on mobile PRs, mobile changes on main, and manual dispatch, and retains artifacts for seven days. The Android QA signer, when needed, is temporary; the iOS build uses no distribution identity. These artifacts are not store submissions or device acceptance tests. The lockfile uses Expo SDK 58's matching React and React Native versions and companion Expo modules; verify store requirements before release.
 
 ## Workspace evidence
 
@@ -43,7 +40,7 @@ Two pure voice/TwiML tests passed. Broader targeted backend run: 2 passed,
 was changed; DB-backed pause/resume acceptance remains unverified.
 
 Exports used `EXPO_OFFLINE=1` because the Expo metadata fetch failed in this
-environment. Native compilation, signed builds and device QA were not performed.
+environment. These older validation results do not prove the revised native jobs, signed release builds or device QA.
 
 ## Signing and release gate
 
