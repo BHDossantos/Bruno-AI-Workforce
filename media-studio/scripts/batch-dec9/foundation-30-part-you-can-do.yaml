@@ -1,0 +1,27 @@
+# The part you can do (storylines doc, Dec 6). AI dramatization: the presenter is generated, not a real person.
+brand: foundation
+lang: en
+exaggeration: 0.5
+cfg_weight: 0.45
+end_card:
+  title: 'What can you bring: time, space, or skills?'
+  sub: espositodossantosfoundation.org
+  color: '0x1f2d24'
+scenes:
+- kind: presenter
+  portrait: ../../assets/cast/foundation-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A music teacher in her 40s, curly dark hair, green cardigan,
+    sitting beside a music stand in a simple rehearsal room in Rome, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: When you hear a group play, you hear the musicians.
+- kind: still
+  image: ../../assets/cast/foundation-30-part-you-can-do-broll0.png
+  image_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A music stand, an instrument case and a set of venue keys laid on
+    a wooden table, adult hands moving the case into frame, warm light
+  line: There's also somebody who opened the room, somebody who helped tune an instrument, somebody who showed a beginner where to sit.
+- kind: presenter
+  portrait: ../../assets/cast/foundation-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A music teacher in her 40s, curly dark hair, green cardigan,
+    sitting beside a music stand in a simple rehearsal room in Rome, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: A music program needs all those people. If you teach, manage a space, or know someone who repairs instruments, tell us which part you'd be up for helping with.

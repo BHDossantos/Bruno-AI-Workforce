@@ -1,0 +1,8 @@
+pyyaml>=6
+chatterbox-tts>=0.1.7
+faster-whisper>=1.2
+diffusers>=0.32
+transformers
+accelerate
+sentencepiece
+runpod

@@ -1,0 +1,27 @@
+# The Friday release (storylines doc, Dec 6). AI dramatization: the presenter is generated, not a real person.
+brand: bnb
+lang: en
+exaggeration: 0.5
+cfg_weight: 0.45
+end_card:
+  title: Know how to undo it before you ship it.
+  sub: bnbglobal.net
+  color: '0x14213d'
+scenes:
+- kind: presenter
+  portrait: ../../assets/cast/bnb-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A calm engineering lead in her early 40s, short dark hair, navy
+    crew-neck sweater, sitting at a desk in a small modern office in the evening, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: Somebody says, it's a small Friday release, and everybody quietly keeps their laptop nearby.
+- kind: still
+  image: ../../assets/cast/bnb-05-friday-release-broll0.png
+  image_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A half-closed laptop on a desk on a Friday evening, a phone lighting
+    up beside it, coat on the chair, warm office light
+  line: The size isn't what worries me. It's not knowing how we'd undo it.
+- kind: presenter
+  portrait: ../../assets/cast/bnb-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A calm engineering lead in her early 40s, short dark hair, navy
+    crew-neck sweater, sitting at a desk in a small modern office in the evening, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: Before the next release, ask one person to show you the rollback and someone else to say when they'd use it. If those answers aren't clear, start there. Want a second set of eyes? Reach out.

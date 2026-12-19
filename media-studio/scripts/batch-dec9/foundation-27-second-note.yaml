@@ -1,0 +1,27 @@
+# The second note (storylines doc, Dec 6). AI dramatization: the presenter is generated, not a real person.
+brand: foundation
+lang: en
+exaggeration: 0.5
+cfg_weight: 0.45
+end_card:
+  title: Ask us about supporting a music scholarship.
+  sub: espositodossantosfoundation.org
+  color: '0x1f2d24'
+scenes:
+- kind: presenter
+  portrait: ../../assets/cast/foundation-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A music teacher in her 40s, curly dark hair, green cardigan,
+    sitting beside a music stand in a simple rehearsal room in Rome, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: That first note doesn't have to sound good. It just has to happen.
+- kind: still
+  image: ../../assets/cast/foundation-27-second-note-broll0.png
+  image_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. Adult hands holding a violin bow over the strings of a student violin,
+    a music stand at learner height, simple rehearsal room, soft daylight
+  line: Then someone says, go on, try it again, and you do. That little moment is where a lesson can begin.
+- kind: presenter
+  portrait: ../../assets/cast/foundation-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A music teacher in her 40s, curly dark hair, green cardigan,
+    sitting beside a music stand in a simple rehearsal room in Rome, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: It's why we care about getting young people a chance to learn music. If your business wants to help make those first lessons possible, ask us about music scholarships.

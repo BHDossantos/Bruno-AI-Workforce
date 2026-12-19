@@ -1,0 +1,27 @@
+# The photo I'd keep (storylines doc, Dec 6). AI dramatization: the presenter is generated, not a real person.
+brand: lovera
+lang: en
+exaggeration: 0.5
+cfg_weight: 0.45
+end_card:
+  title: What would your friends say? Follow Lovera.
+  sub: joinlovera.com
+  color: '0x3a1f2b'
+scenes:
+- kind: presenter
+  portrait: ../../assets/cast/lovera-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A woman around 30, chestnut hair tied back, denim jacket, sitting
+    at a small café table in Rome in the afternoon, relaxed smile, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: The best photo of you might not be the best way to get to know you.
+- kind: still
+  image: ../../assets/cast/lovera-13-photo-keep-broll0.png
+  image_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. Two friends laughing unposed at an outdoor café table in Rome, one
+    covering her mouth while laughing, afternoon light, slightly blurred motion
+  line: In a photo I can't hear the laugh you try to hide. I don't know that you take ten minutes to choose a dessert and then want mine.
+- kind: presenter
+  portrait: ../../assets/cast/lovera-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A woman around 30, chestnut hair tied back, denim jacket, sitting
+    at a small café table in Rome in the afternoon, relaxed smile, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: Those little things are usually what I remember. If we sit down for coffee, skip the polished answer. Tell me the thing your friends tease you about.

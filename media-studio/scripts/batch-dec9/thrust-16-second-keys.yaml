@@ -1,0 +1,27 @@
+# The second set of keys (storylines doc, Dec 6). AI dramatization: the presenter is generated, not a real person.
+brand: thrust
+lang: en
+exaggeration: 0.5
+cfg_weight: 0.45
+end_card:
+  title: Thrust Insurance, Massachusetts and New Hampshire
+  sub: Call +1 (603) 930-8272
+  color: '0x0f2a44'
+scenes:
+- kind: presenter
+  portrait: ../../assets/cast/thrust-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A friendly insurance agent in her late 30s, shoulder-length brown
+    hair, simple blue blouse, at a tidy small-office desk in New England, warm lamp, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: I know what that second set of keys means. For them, it's freedom. For you, it's text me when you get there.
+- kind: still
+  image: ../../assets/cast/thrust-16-second-keys-broll0.png
+  image_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A second car key sliding across a kitchen counter toward a teenager's
+    hand, family kitchen, morning light, faces not visible
+  line: Before the first solo drive, ask how your auto policy handles a new driver. Have the car and driving details handy.
+- kind: presenter
+  portrait: ../../assets/cast/thrust-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A friendly insurance agent in her late 30s, shoulder-length brown
+    hair, simple blue blouse, at a tidy small-office desk in New England, warm lamp, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: You don't need to know the insurance words first. If you're in Massachusetts or New Hampshire, call Thrust. We can talk through what to ask.

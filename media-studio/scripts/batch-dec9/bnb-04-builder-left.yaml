@@ -1,0 +1,27 @@
+# If the builder left Friday (storylines doc, Dec 6). AI dramatization: the presenter is generated, not a real person.
+brand: bnb
+lang: en
+exaggeration: 0.5
+cfg_weight: 0.45
+end_card:
+  title: One critical job. Two people who can do it.
+  sub: bnbglobal.net
+  color: '0x14213d'
+scenes:
+- kind: presenter
+  portrait: ../../assets/cast/bnb-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A calm engineering lead in her early 40s, short dark hair, navy
+    crew-neck sweater, sitting at a desk in a small modern office in the evening, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: If the person who built your app left on Friday, what would you lose on Monday?
+- kind: still
+  image: ../../assets/cast/bnb-04-builder-left-broll0.png
+  image_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. An open notebook on a desk with a handwritten checklist of three
+    ticked boxes, a pen beside it, soft window light
+  line: I don't just mean a good developer. I mean your ability to deploy, find the logs, or restore a backup.
+- kind: presenter
+  portrait: ../../assets/cast/bnb-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A calm engineering lead in her early 40s, short dark hair, navy
+    crew-neck sweater, sitting at a desk in a small modern office in the evening, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: Ask them to walk a second person through one of those jobs. That gives both of you some breathing room. If you don't know where to start, we can talk.

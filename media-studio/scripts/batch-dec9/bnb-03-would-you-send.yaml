@@ -1,0 +1,27 @@
+# Would you send that answer? (storylines doc, Dec 6). AI dramatization: the presenter is generated, not a real person.
+brand: bnb
+lang: en
+exaggeration: 0.5
+cfg_weight: 0.45
+end_card:
+  title: Start with one wrong answer.
+  sub: bnbglobal.net
+  color: '0x14213d'
+scenes:
+- kind: presenter
+  portrait: ../../assets/cast/bnb-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A calm engineering lead in her early 40s, short dark hair, navy
+    crew-neck sweater, sitting at a desk in a small modern office in the evening, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: Would you send that answer to a real customer who wants their money back?
+- kind: still
+  image: ../../assets/cast/bnb-03-would-you-send-broll0.png
+  image_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A laptop screen showing a generic chat window with a finger hovering
+    over a Send button, no readable text, office desk, shallow depth of field
+  line: Before you swap models, pick one wrong reply. Remove the customer details and check which document it read. Sometimes it's using last year's policy.
+- kind: presenter
+  portrait: ../../assets/cast/bnb-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A calm engineering lead in her early 40s, short dark hair, navy
+    crew-neck sweater, sitting at a desk in a small modern office in the evening, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: If it read the right policy and still got it wrong, you've learned something different. One bad answer gives you a place to start. Talk to B&B.
