@@ -32,9 +32,8 @@ def _already_asked(db: Session, lead_id) -> bool:
 
 def _fallback(first: str) -> str:
     return (f"Hi {first},\n\nIt was good to hear from you about your insurance. A lot of the people I "
-            "help come to me through someone they know, so I wanted to ask: do you know anyone (a "
-            "friend, family member or business owner) who could use a no-pressure look at their "
-            "coverage?\n\n"
+            "help come to me by referral, so I wanted to ask: do you know anyone (a friend, family "
+            "member or business owner) who could use a no-pressure look at their coverage?\n\n"
             "Just reply with a name or a quick intro and I'll take it from there.\n\nThank you!\nBruno")
 
 
