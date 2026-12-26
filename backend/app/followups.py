@@ -173,6 +173,10 @@ def process_due_followups(db: Session, limit: int = 400) -> dict:
     channel in the cadence: email (sent via the dispatcher), SMS (queued as a
     compliance-gated draft), and calls (a task in the call queue). Anyone who already
     replied is skipped and their sequence stops."""
+    if settings.followups_paused:
+        log.info("Follow-ups paused (FOLLOWUPS_PAUSED=true): nothing sent or marked done")
+        return {"due": 0, "sent": 0, "texted": 0, "call_tasks": 0, "skipped_replied": 0,
+                "skipped": 0, "eligibility": {}, "eligible": 0, "paused": True}
     today = date.today()
     # EverQuote leads FIRST (in-market paid quote requests — speed-to-lead is the
     # whole point), then hottest score, then oldest due date so nothing starves.

@@ -413,6 +413,11 @@ class Settings(BaseSettings):
     # (opt-out/hours/daily cap), so it can't text someone who opted out.
     sms_followup_enabled: bool = False
     sms_followup_delay_days: int = 2       # wait this long after the email before texting
+    # Pause switch for the automatic follow-up emails and the weekly referral ask
+    # ("A quick favor"). FOLLOWUPS_PAUSED=true holds both: nothing is generated, sent
+    # or marked done, so steps wait. Calls, replies, quote intake and first emails are
+    # unaffected. Clean the due list before unpausing: every overdue step becomes due.
+    followups_paused: bool = False
     # Auto-reply to clearly-interested email replies: instead of only drafting the
     # AI response, SEND it immediately (with the booking link) so a hot lead gets an
     # answer in seconds — speed wins. OFF by default (keeps every reply human-reviewed);
