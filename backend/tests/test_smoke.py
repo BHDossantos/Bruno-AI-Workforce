@@ -638,12 +638,15 @@ def test_meta_token_upgrade_is_safe():
 
 
 def test_agent_health_suggestions():
-    """Agent self-report turns its track record into an actionable nudge."""
+    """Historical run records guide review without asserting autonomous readiness."""
     from app.routers.agents import _suggest
-    assert "Never run" in _suggest(0, None, None)
+    assert _suggest(0, None, None) == "No run records yet."
     assert "failure rate" in _suggest(10, 40, "boom").lower()
-    assert "reliable" in _suggest(8, 100, None).lower()
-    assert _suggest(3, 100, None)  # stable case returns a non-empty nudge
+    assert "boom" in _suggest(10, 40, "boom")
+    assert "evidence" in _suggest(8, 100, None).lower()
+    assert "safe to increase" not in _suggest(8, 100, None).lower()
+    assert "inspect" in _suggest(4, None, None, unfinished=4).lower()
+    assert "no completed" in _suggest(3, None, None).lower()
 
 
 def test_decision_journal_patterns():

@@ -37,17 +37,47 @@ def list_blueprints(db: Session = Depends(get_db),
     return agent_builder.list_blueprints(db)
 
 
-def _suggest(runs: int, success_rate: int | None, last_error: str | None) -> str:
-    """A plain-language self-improvement nudge from an agent's own track record."""
+# Task records are sampled from the newest entries; they do not establish that
+# an agent is currently executing or that its outputs are verified.
+HEALTH_SAMPLE_LIMIT = 200
+
+
+def _suggest(runs: int, success_rate: int | None, last_error: str | None,
+             unfinished: int = 0) -> str:
+    """Describe recorded outcomes, not authorization to increase autonomy."""
     if runs == 0:
-        return "Never run yet — trigger it once to start a baseline."
-    if success_rate is not None and success_rate < 60:
-        return f"High failure rate — investigate the recurring error: {(last_error or '')[:120]}"
+        return "No run records yet."
+    if unfinished:
+        return "Unfinished or unknown run records — inspect their status before starting another run."
+    if success_rate is None:
+        return "No completed run records in this sample."
+    if success_rate < 60:
+        return f"High recorded failure rate — investigate: {(last_error or 'No error detail recorded')[:120]}"
     if last_error:
-        return f"Last run errored — check: {last_error[:120]}"
-    if success_rate == 100 and runs >= 5:
-        return "Healthy and reliable — safe to increase cadence or autonomy."
-    return "Stable — keep monitoring."
+        return f"Recorded error — review: {last_error[:120]}"
+    return "Review completed-run evidence and outputs before increasing cadence or autonomy."
+
+
+def _summarize_tasks(tasks: list[Task]) -> dict:
+    """Summarize newest-first task rows; no external actions or live claims."""
+    done = [t for t in tasks if t.status in ("success", "error")]
+    successes = sum(t.status == "success" for t in done)
+    errors = sum(t.status == "error" for t in done)
+    unfinished = len(tasks) - len(done)
+    success_rate = round(100 * successes / len(done)) if done else None
+    durs = [(t.finished_at - t.started_at).total_seconds()
+            for t in done if t.finished_at and t.started_at and t.finished_at >= t.started_at]
+    last_error = next((t.error for t in done if t.status == "error" and t.error), None)
+    return {
+        "runs": len(tasks), "successes": successes, "errors": errors,
+        "unfinished": unfinished, "sample_limit": HEALTH_SAMPLE_LIMIT,
+        "success_rate": success_rate,
+        "avg_duration_sec": round(sum(durs) / len(durs), 1) if durs else None,
+        "last_status": done[0].status if done else None,
+        "last_recorded_status": tasks[0].status if tasks else None,
+        "last_error": last_error,
+        "suggestion": _suggest(len(tasks), success_rate, last_error, unfinished),
+    }
 
 
 @router.get("/health")
@@ -58,24 +88,11 @@ def agents_health(db: Session = Depends(get_db),
     out = []
     for a in db.query(Agent).all():
         tasks = (db.query(Task).filter(Task.agent_id == a.id)
-                 .order_by(Task.created_at.desc()).limit(200).all())
-        runs = len(tasks)
-        done = [t for t in tasks if t.status in ("success", "error")]
-        successes = sum(1 for t in done if t.status == "success")
-        errors = sum(1 for t in done if t.status == "error")
-        success_rate = round(100 * successes / len(done)) if done else None
-        durs = [(t.finished_at - t.started_at).total_seconds()
-                for t in tasks if t.finished_at and t.started_at]
-        avg_dur = round(sum(durs) / len(durs), 1) if durs else None
-        last_error = next((t.error for t in tasks if t.status == "error" and t.error), None)
+                 .order_by(Task.created_at.desc()).limit(HEALTH_SAMPLE_LIMIT).all())
         out.append({
             "key": a.key, "name": a.name,
-            "runs": runs, "successes": successes, "errors": errors,
-            "success_rate": success_rate, "avg_duration_sec": avg_dur,
             "last_run_at": a.last_run_at.isoformat() if a.last_run_at else None,
-            "last_status": done[0].status if done else None,
-            "last_error": last_error,
-            "suggestion": _suggest(runs, success_rate, last_error),
+            **_summarize_tasks(tasks),
         })
     out.sort(key=lambda x: (x["success_rate"] is None, x["success_rate"] or 0))
     return out
