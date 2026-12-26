@@ -54,6 +54,9 @@ def _body(first: str, company: str | None) -> str:
 
 def run(db: Session, limit: int = 20) -> dict:
     """Ask the next batch of engaged insurance leads for referrals (once each)."""
+    if settings.followups_paused:
+        log.info("Referral asks paused (FOLLOWUPS_PAUSED=true): nothing sent")
+        return {"candidates": 0, "asked": 0, "paused": True}
     leads = (db.query(Lead).filter(
         Lead.segment.in_(["commercial", "personal"]),
         Lead.status.in_(_WARM),
