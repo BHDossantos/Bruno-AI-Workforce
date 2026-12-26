@@ -14,9 +14,29 @@ from .config import settings
 # — the template appends the real signature, so the body must not carry one.
 _SIGNOFF_RE = re.compile(
     r"\n\s*(best regards|best wishes|best|kind regards|warm regards|warmly|"
-    r"sincerely|regards|thanks|thank you|cheers|talk soon|looking forward)\b.*",
-    re.IGNORECASE | re.DOTALL,
+    r"sincerely|regards|thanks|thank you|cheers|talk soon|looking forward)\b([^\n]*)",
+    re.IGNORECASE,
 )
+_GREETING_ONLY_RE = re.compile(r"(hi|hello|hey|dear)\b[^\n]{0,60}", re.IGNORECASE)
+
+
+def is_blank(body: str | None) -> bool:
+    """True when there is nothing to read: no text, or only a greeting line ("Hi Joy,")."""
+    text = (body or "").strip()
+    return not text or (text.endswith(",") and _GREETING_ONLY_RE.fullmatch(text) is not None)
+
+
+def _strip_signoff(body: str) -> str:
+    """Cut from the first real sign-off to the end. An opening sentence such as
+    "Thank you for requesting a quote." is the message, not a sign-off, so a match
+    with nothing but the greeting above it only counts when the line is a bare
+    closer ("Best,", "Thank you!")."""
+    for m in _SIGNOFF_RE.finditer(body):
+        if not is_blank(body[:m.start()]) or not re.search(r"\w", m.group(2)):
+            return body[:m.start()]
+    return body
+
+
 # Leftover bracket placeholders the AI sometimes emits ("[Your Name]", "[Company]").
 _PLACEHOLDER_RE = re.compile(r"\[[^\]\n]{1,40}\]")
 
@@ -25,7 +45,7 @@ def clean_body(body: str | None) -> str | None:
     """Strip AI sign-offs/placeholders so only the template signature remains."""
     if not body:
         return body
-    text = _SIGNOFF_RE.sub("", body)
+    text = _strip_signoff(body)
     text = _PLACEHOLDER_RE.sub("", text)
     # Fix dangling greetings left by removed name placeholders ("Hi ,").
     text = re.sub(r"\b(Hi|Hello|Hey|Dear)\s*,", r"\1 there,", text)

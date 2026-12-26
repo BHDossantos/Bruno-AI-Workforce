@@ -31,10 +31,9 @@ def _already_asked(db: Session, lead_id) -> bool:
 
 
 def _fallback(first: str) -> str:
-    return (f"Hi {first},\n\nThank you for trusting me with your insurance — it genuinely means a "
-            "lot. Most of my best clients come by referral, so I wanted to ask: do you know anyone "
-            "— a friend, family member, or business owner — who could use a fresh, no-pressure look "
-            "at their coverage? I'd be glad to give them the same care I've given you.\n\n"
+    return (f"Hi {first},\n\nIt was good to hear from you about your insurance. A lot of the people I "
+            "help come to me by referral, so I wanted to ask: do you know anyone (a friend, family "
+            "member or business owner) who could use a no-pressure look at their coverage?\n\n"
             "Just reply with a name or a quick intro and I'll take it from there.\n\nThank you!\nBruno")
 
 
@@ -42,7 +41,8 @@ def _body(first: str, company: str | None) -> str:
     if not client.is_live():
         return _fallback(first)
     prompt = (f"Write a SHORT, warm referral-request email from Bruno Dos Santos (Thrust Insurance) "
-              f"to {first}, an engaged insurance client/prospect. Thank them, note most of your best "
+              f"to {first}, who replied to us about insurance and may not be a client yet, so never say or "
+              "imply that they are. Thank them for being in touch, note most of your best "
               "clients come from referrals, and ask if they know anyone (friends, family, business "
               "owners) who could use a free coverage review. Friendly, brief, no hype. "
               'Return JSON: {"body": "..."}.')

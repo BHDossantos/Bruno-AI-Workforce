@@ -200,7 +200,7 @@ def _deliver_once(to_email: str, subject: str | None, body: str | None,
     # would go out as a fully blank message — spammy and reputation-damaging (leads
     # reply "I got 2 blank emails from you"). Refuse instead, so the caller can flag
     # it for a real draft rather than burning a send.
-    if not (cleaned or "").strip():
+    if email_template.is_blank(cleaned):
         return None, "Not sent — the email body was empty (blank email blocked)."
     html = email_template.render(cleaned, account)
     # 1) ESP pool — Resend + SendGrid, spread across both (higher combined limit).
@@ -220,7 +220,7 @@ def _deliver_once(to_email: str, subject: str | None, body: str | None,
 def deliver(to_email: str, subject: str | None, body: str | None,
             account: str = "insurance", *, operation_key: str | None = None,
             replay_accepted: bool = True, daily_intent: str | None = None):
-    if not is_real_email(to_email) or not (email_template.clean_body(body) or "").strip():
+    if not is_real_email(to_email) or email_template.is_blank(email_template.clean_body(body)):
         return None, "Not sent — empty/blank body or placeholder/sample recipient."
     if not can_deliver(account):
         return outbound_guard.no_attempt("Not sent — no delivery channel configured.", "configuration")
@@ -323,7 +323,7 @@ def send_email_drafts(db: Session, *, limit: int = 25, account: str | None = Non
         # Never send a blank email. Pull empty-body drafts OUT of the send queue
         # (status → "Needs Review") so they don't go out blank or retry forever, and
         # are visible for a real draft to be written.
-        if not (email_template.clean_body(m.body) or "").strip():
+        if email_template.is_blank(email_template.clean_body(m.body)):
             m.status = "Needs Review"
             skipped_blank += 1
             failed += 1  # held back = not sent; keep sent+failed==considered
@@ -416,7 +416,7 @@ def dispatch_email(db: Session, *, entity_type: str, entity_id, to_email: str | 
     # HARD GUARD: never send a blank email. If the body is empty (or stripped to
     # empty), hold it for review instead of blasting a blank message that makes a
     # lead reply "I got 2 blank emails from you".
-    if not (body or "").strip():
+    if email_template.is_blank(body):
         msg.status = "Needs Review"
         _log(db, actor, "send_skipped_blank", msg, to=to_email)
         db.commit()
