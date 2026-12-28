@@ -91,10 +91,30 @@ class RedactingFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         try:
             secrets = _current_secrets()
-            message = record.getMessage()
-            clean = redact(message, secrets)
-            if clean != message or record.args:
-                record.msg, record.args = clean, None
+            if record.name == "uvicorn.access":
+                # Uvicorn's AccessFormatter unpacks five positional arguments
+                # and renders its own request/status fields. Flattening the
+                # message clears those arguments and breaks access logging.
+                args = record.args
+                if isinstance(args, tuple) and len(args) == 5:
+                    client, method, path, version, status = args
+                    fields = tuple(redact(str(value), secrets)
+                                   for value in (client, method, path, version))
+                    # Status is numeric; do not echo malformed input or tokens.
+                    status_text = str(status)
+                    safe_status = int(status_text) if status_text.isascii() and status_text.isdecimal() and len(status_text) == 3 else 0
+                else:
+                    # Access records with an unexpected shape cannot be safely
+                    # unpacked. Retain the formatter contract without raw text.
+                    fields = ("[unknown]", "[unknown]", "[unknown]", "[unknown]")
+                    safe_status = 0
+                record.msg = '%s - "%s %s HTTP/%s" %d'
+                record.args = (*fields, safe_status)
+            else:
+                message = record.getMessage()
+                clean = redact(message, secrets)
+                if clean != message or record.args:
+                    record.msg, record.args = clean, None
             if record.exc_info and not record.exc_text:
                 record.exc_text = logging.Formatter().formatException(record.exc_info)
             if record.exc_text:
