@@ -105,7 +105,9 @@ export default function TermsPage() {
               <strong>How you opt in:</strong> you provide your mobile number and
               agree to receive texts directly from Thrust Insurance — on our online
               opt-in form, in person, or by phone. We only message people who gave
-              us their number directly. Consent is not a condition of any purchase.
+              us their number directly. Texting is optional: you can request a quote
+              or use our services without agreeing to texts, and consent is not a
+              condition of any purchase or of accepting these Terms.
             </li>
             <li>
               <strong>Frequency &amp; cost:</strong> message frequency varies based
