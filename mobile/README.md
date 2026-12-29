@@ -32,7 +32,7 @@ EXPO_OFFLINE=1 npx expo export --platform ios --platform android --output-dir di
 
 The PR workflow runs typechecking and both JavaScript bundle exports. Bundle export
 is not a native Xcode/Gradle build, device test, signed release, or store approval.
-The lockfile records the prototype's Expo SDK 54 dependencies. Review SDK currency,
+The lockfile records Expo SDK 58 dependencies (React Native 0.88, React 19.3). Review SDK currency,
 security updates, platform target requirements and compatibility before release.
 
 ## Workspace evidence
