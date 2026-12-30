@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { isPublicPath } from "@/lib/publicPaths";
 
 // The few pages worked every day — pinned to the top bar so they're one click
 // from anywhere, no menu-hunting.
@@ -21,9 +22,7 @@ export default function TopBar() {
   const router = useRouter();
   const [q, setQ] = useState("");
 
-  if (pathname === "/login" || pathname === "/terms" || pathname === "/privacy" || pathname === "/data-deletion") {
-    return null;
-  }
+  if (isPublicPath(pathname)) return null;
 
   function search(e: FormEvent) {
     e.preventDefault();
