@@ -182,9 +182,11 @@ def process_contacts_csv(db: Session, rows: list[dict]) -> dict:
             "skipped": skipped, "reason": reason}
 
 
-def _schedule_followups(db: Session, entity_type: str, entity_id) -> None:
+def _schedule_followups(db: Session, entity_type: str, entity_id, offsets: dict | None = None) -> None:
+    """Schedule the follow-up touches. ``offsets`` ({step: days}) overrides the
+    default 7-touch cadence, e.g. the lighter one used for released intake leads."""
     today = date.today()
-    for step, off in FOLLOW_UP_OFFSETS.items():
+    for step, off in (offsets or FOLLOW_UP_OFFSETS).items():
         db.add(FollowUp(entity_type=entity_type, entity_id=entity_id, step=step,
                         due_date=today + timedelta(days=off)))
 
@@ -234,7 +236,8 @@ def _email_candidates(db: Session, email: str, *, insurance_only: bool) -> list[
 
 
 def process_leads_csv(db: Session, rows: list[dict], *, default_category: str | None = None,
-                      default_segment: str | None = None) -> dict:
+                      default_segment: str | None = None,
+                      followup_offsets: dict | None = None) -> dict:
     """Import insurance leads FAST. Expected columns: company_name, owner_name, phone,
     website, linkedin, industry, segment, category, and email (email OR phone required —
     phone-only lists like DOT carriers import as call/text leads).
@@ -343,7 +346,7 @@ def process_leads_csv(db: Session, rows: list[dict], *, default_category: str | 
         db.add(lead)
         db.flush()
         record_phone(lead)
-        _schedule_followups(db, "lead", lead.id)
+        _schedule_followups(db, "lead", lead.id, followup_offsets)
         imported += 1
     db.commit()
     log.info("Imported %d leads, updated %d (%d missing contact, %d identity conflicts)",
@@ -444,7 +447,7 @@ def draft_lead_email(db: Session, lead: Lead) -> str:
     return subject or fallback
 
 
-def process_bnb_csv(db: Session, rows: list[dict]) -> dict:
+def process_bnb_csv(db: Session, rows: list[dict], *, followup_offsets: dict | None = None) -> dict:
     """Import B&B Global (tech consulting) leads FAST — insert only. The paced sender
     writes the founder-led consulting email and sends it via the BnB mailbox. Expected
     columns: email (required), company_name, owner_name, phone, website, linkedin,
@@ -475,7 +478,7 @@ def process_bnb_csv(db: Session, rows: list[dict]) -> dict:
                     score=80, status="New")
         db.add(lead)
         db.flush()
-        _schedule_followups(db, "lead", lead.id)
+        _schedule_followups(db, "lead", lead.id, followup_offsets)
         imported += 1
     db.commit()
     log.info("Imported %d BnB leads, updated %d (queued, %d skipped)", imported, updated, skipped)
@@ -483,7 +486,8 @@ def process_bnb_csv(db: Session, rows: list[dict]) -> dict:
             "skipped_no_email": skipped}
 
 
-def process_restaurants_csv(db: Session, rows: list[dict]) -> dict:
+def process_restaurants_csv(db: Session, rows: list[dict], *,
+                            followup_offsets: dict | None = None) -> dict:
     """Import SavoryMind restaurant prospects FAST — insert only. The paced sender
     writes the SavoryMind pitch and sends it. Expected columns: email (required),
     name, owner_manager, phone, website, instagram, cuisine, city. Re-importing
@@ -512,7 +516,7 @@ def process_restaurants_csv(db: Session, rows: list[dict]) -> dict:
                        status="New")
         db.add(r)
         db.flush()
-        _schedule_followups(db, "restaurant", r.id)
+        _schedule_followups(db, "restaurant", r.id, followup_offsets)
         imported += 1
     db.commit()
     log.info("Imported %d SavoryMind prospects, updated %d (queued, %d skipped)",
