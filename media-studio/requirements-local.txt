@@ -1,0 +1,7 @@
+# Run on a laptop or desktop (Mac with Apple silicon, Windows or Linux), no GPU needed:
+# voice (Chatterbox), captions (faster-whisper), stills/clips, music bed from a file.
+# AI-presenter scenes fall back to a still of the presenter unless an NVIDIA GPU is present.
+# Also needs ffmpeg on PATH (Mac: brew install ffmpeg).
+pyyaml>=6
+chatterbox-tts>=0.1.7
+faster-whisper>=1.2

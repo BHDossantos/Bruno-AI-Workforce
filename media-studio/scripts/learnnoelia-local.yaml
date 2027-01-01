@@ -1,0 +1,17 @@
+# Runs on Bruno's computer with no GPU: Chatterbox voice (default voice until a licensed brand clip exists),
+# three stills of the teacher (drop them in ../assets/cast/), captions, end card. No music file needed.
+brand: learnnoelia
+lang: en
+exaggeration: 0.45
+cfg_weight: 0.45
+end_card: {title: "Try it free", sub: "learnnoelia.com", color: "0x1c2a39"}
+scenes:
+  - kind: presenter          # becomes a still with a slow push-in when there is no NVIDIA GPU
+    portrait: ../assets/cast/ln-teacher-night.png
+    line: "Ninety-two exams. Again. Every Sunday night, this is my night."
+  - kind: still
+    image: ../assets/cast/ln-teacher-laptop.png
+    line: "A friend kept telling me to try LearnNoelia. Fine. Let's see."
+  - kind: still
+    image: ../assets/cast/ln-teacher-classroom.png
+    line: "Now I plan ahead instead of catching up, and I've got my evenings back. Try it free at learnnoelia.com."

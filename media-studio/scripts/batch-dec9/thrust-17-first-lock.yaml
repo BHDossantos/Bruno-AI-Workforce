@@ -1,0 +1,27 @@
+# The first lock (storylines doc, Dec 6). AI dramatization: the presenter is generated, not a real person.
+brand: thrust
+lang: en
+exaggeration: 0.5
+cfg_weight: 0.45
+end_card:
+  title: Thrust Insurance, Massachusetts and New Hampshire
+  sub: Call +1 (603) 930-8272
+  color: '0x0f2a44'
+scenes:
+- kind: presenter
+  portrait: ../../assets/cast/thrust-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A friendly insurance agent in her late 30s, shoulder-length brown
+    hair, simple blue blouse, at a tidy small-office desk in New England, warm lamp, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: There's nothing like opening the door to a place that's finally yours.
+- kind: still
+  image: ../../assets/cast/thrust-17-first-lock-broll0.png
+  image_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A key turning in the front door lock of a small New England house,
+    moving boxes visible inside, late afternoon light
+  line: Then somebody emails you a list of things they need before closing, and suddenly you're back in paperwork.
+- kind: presenter
+  portrait: ../../assets/cast/thrust-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A friendly insurance agent in her late 30s, shoulder-length brown
+    hair, simple blue blouse, at a tidy small-office desk in New England, warm lamp, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: If homeowners insurance is on that list, start with the actual address and closing date. Buying in Massachusetts or New Hampshire? Call Thrust and let's talk through what to review.

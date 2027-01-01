@@ -1,0 +1,27 @@
+# Prima di spegnere la cucina (storylines doc, Dec 6). AI dramatization: the presenter is generated, not a real person.
+brand: savorymind
+lang: it
+exaggeration: 0.5
+cfg_weight: 0.45
+end_card:
+  title: Salva le tre domande per il prossimo fine servizio.
+  sub: savorymind.net
+  color: '0x2b1a14'
+scenes:
+- kind: presenter
+  portrait: ../../assets/cast/savorymind-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. An Italian woman in her mid 30s, dark wavy hair, cream linen
+    shirt, sitting at a trattoria table in Rome in the evening, warm light, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: A fine servizio, quello che resta non è solo cibo.
+- kind: still
+  image: ../../assets/cast/savorymind-24-spegnere-cucina-broll0.png
+  image_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A restaurant kitchen at closing time in Rome, a notebook open on
+    a steel counter with three handwritten columns, fridge door closing in the background
+  line: 'C''è la spesa, il tempo di chi l''ha preparato, e quella domanda: ne faccio ancora così tanto domani? Prima di cambiare tutto, scegli un solo piatto.'
+- kind: presenter
+  portrait: ../../assets/cast/savorymind-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. An Italian woman in her mid 30s, dark wavy hair, cream linen
+    shirt, sitting at a trattoria table in Rome in the evening, warm light, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: Per tre servizi scrivi quanto hai preparato, quanto hai servito e quanto è rimasto. Non è un pagellino per la cucina. È un modo per decidere con qualcosa di meglio del mi sembra.

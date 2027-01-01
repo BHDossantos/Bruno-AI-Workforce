@@ -1,0 +1,27 @@
+# The renewal that hit at dinner (storylines doc, Dec 6). AI dramatization: the presenter is generated, not a real person.
+brand: thrust
+lang: en
+exaggeration: 0.5
+cfg_weight: 0.45
+end_card:
+  title: Thrust Insurance, Massachusetts and New Hampshire
+  sub: Call +1 (603) 930-8272
+  color: '0x0f2a44'
+scenes:
+- kind: presenter
+  portrait: ../../assets/cast/thrust-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A friendly insurance agent in her late 30s, shoulder-length brown
+    hair, simple blue blouse, at a tidy small-office desk in New England, warm lamp, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: A renewal email always seems to hit when you're doing something else.
+- kind: still
+  image: ../../assets/cast/thrust-19-renewal-dinner-broll0.png
+  image_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. Two blank sample insurance documents side by side on a kitchen table
+    next to a dinner plate and a phone, no readable text, warm home light
+  line: I get why the first thing you look at is the price. But if you compare only that number, you can miss that you're comparing two different policies.
+- kind: presenter
+  portrait: ../../assets/cast/thrust-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A friendly insurance agent in her late 30s, shoulder-length brown
+    hair, simple blue blouse, at a tidy small-office desk in New England, warm lamp, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: Put the old and new paperwork side by side and note what changed, including the deductible and limits. If you want help reading through it, call Thrust.

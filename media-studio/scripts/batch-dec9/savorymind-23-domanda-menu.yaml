@@ -1,0 +1,27 @@
+# Una domanda prima del menu (storylines doc, Dec 6). AI dramatization: the presenter is generated, not a real person.
+brand: savorymind
+lang: it
+exaggeration: 0.5
+cfg_weight: 0.45
+end_card:
+  title: 'Stasera: qualcosa di leggero o un piatto di casa?'
+  sub: savorymind.net
+  color: '0x2b1a14'
+scenes:
+- kind: presenter
+  portrait: ../../assets/cast/savorymind-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. An Italian woman in her mid 30s, dark wavy hair, cream linen
+    shirt, sitting at a trattoria table in Rome in the evening, warm light, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: Sai quando apri il menu e, dopo dieci minuti, non hai ancora scelto niente?
+- kind: still
+  image: ../../assets/cast/savorymind-23-domanda-menu-broll0.png
+  image_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. A long generic paper menu without brand names open on a trattoria
+    table in Rome, candlelight, two glasses of wine
+  line: 'A me aiuta quando qualcuno mi chiede: hai voglia di qualcosa di leggero o di un piatto che ti faccia sentire a casa?'
+- kind: presenter
+  portrait: ../../assets/cast/savorymind-presenter.png
+  portrait_prompt: Vertical phone photo, candid, natural light, realistic skin, 35mm documentary look, not a stock photo, no text, no logos. An Italian woman in her mid 30s, dark wavy hair, cream linen
+    shirt, sitting at a trattoria table in Rome in the evening, warm light, looking at camera
+  prompt: The woman talks naturally to camera, small head and hand movements, relaxed, phone video.
+  line: 'Non voglio ordinare la cosa che fanno tutti. Voglio capire cosa mi farà dire, al primo boccone: sì, era proprio quello.'

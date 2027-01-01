@@ -1,0 +1,30 @@
+# LearnNoelia "Sunday night marking", presenter version (same story as the Dec 3 ElevenLabs video).
+brand: learnnoelia
+lang: en
+voice: ../assets/voices/learnnoelia-teacher.wav   # licensed reference clip; leave out to use Chatterbox's default voice
+music: ../assets/music/learnnoelia-bed.wav        # make with studio/music.py: "soft warm acoustic guitar, hopeful, slow"
+exaggeration: 0.45
+cfg_weight: 0.45
+end_card: {title: "Try it free", sub: "learnnoelia.com", color: "0x1c2a39"}
+scenes:
+  - kind: presenter
+    portrait: ../assets/cast/ln-teacher-night.png
+    portrait_prompt: >-
+      Vertical phone photo, a tired teacher in her 40s at a kitchen table at night, stacks of exam papers,
+      red pen, warm lamp light, natural skin, candid, realistic, shallow depth of field
+    prompt: A tired teacher at her kitchen table at night talks quietly to camera, rubs her eyes, small natural head movements.
+    line: "Ninety-two exams. Again. Every Sunday night, this is my night."
+  - kind: presenter
+    portrait: ../assets/cast/ln-teacher-laptop.png
+    portrait_prompt: >-
+      Vertical phone photo, same teacher in her 40s at the kitchen table at night, laptop open, half smile,
+      warm lamp light, candid, realistic
+    prompt: The teacher glances at her laptop then back to camera with a skeptical half smile.
+    line: "A friend kept telling me to try LearnNoelia. Fine. Let's see."
+  - kind: presenter
+    portrait: ../assets/cast/ln-teacher-classroom.png
+    portrait_prompt: >-
+      Vertical phone photo, the same teacher next morning in a bright classroom, relaxed and smiling,
+      daylight from windows, candid, realistic
+    prompt: The teacher in her classroom talks to camera, relaxed and warm, natural gestures.
+    line: "Now I plan ahead instead of catching up, and I've got my evenings back. Try it free at learnnoelia.com."
